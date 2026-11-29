@@ -10,6 +10,7 @@
 #include <tuple>
 
 #include "expanded_clock_reset_fixtures.inc"
+#include "expanded_semantic_rule_fixtures.inc"
 
 int main() {
     using namespace fpga;
@@ -716,6 +717,52 @@ int main() {
         const int expected=secondClock=="clk_a"?0:1;
         check(count(literal,"GJB10157.6.1.7")==expected,"selected top clock-domain relation keeps signal identity across polarities");
         check(count(macro,"GJB10157.6.1.7")==expected,"macro selected top uses matching virtual timing model");
+    }
+
+    for(const auto& fixture:SemanticRuleFixtures) {
+        const std::string code=fixture.code;
+        const auto literal=lint(code+"\n");
+        const auto macro=lint("`define WHOLE "+code+"\n`WHOLE\n");
+        const auto nested=lint("`define ID(x) x\n`define WHOLE "+code+"\n`ID(`WHOLE)\n");
+        if(count(literal,fixture.clause)!=fixture.count||count(macro,fixture.clause)!=fixture.count)
+            std::cerr<<"semantic fixture "<<fixture.clause<<" expected "<<fixture.count<<" literal "<<count(literal,fixture.clause)<<" macro "<<count(macro,fixture.clause)<<'\n';
+        check(count(literal,fixture.clause)==fixture.count,"semantic literal bounded predicate");
+        check(count(macro,fixture.clause)==fixture.count,"semantic whole-macro bounded predicate");
+        check(count(nested,fixture.clause)==fixture.count,"semantic nested function-macro bounded predicate");
+        for(const auto& v:macro.violations)if(v.ruleId==fixture.clause)
+            check(v.file==root&&v.line==2&&v.column==1&&v.identity.has_value(),
+                "semantic findings preserve source and event identity");
+        {std::ofstream f(base/"semantic_body.vh");f<<code<<'\n';}
+        check(count(lint("`include \"semantic_body.vh\"\n"),fixture.clause)==fixture.count,
+            "semantic included design uses immutable expanded source");
+        check(count(lint("`ifdef NEVER_DEFINED\n"+code+"\n`endif\n"),fixture.clause)==0,
+            "inactive semantic design remains excluded");
+    }
+    const std::string caseOwner="module gate_owner(input s,output reg q);\n";
+    const std::string defaultBody="always @* case(s) 1'b0:q=0;default:q=1'bx;endcase\n";
+    check(count(lint(caseOwner+defaultBody+"endmodule\n"),"GJB10157.9.2.9")==1,
+        "default-X collector admits a CASE on a different native source line");
+    {std::ofstream f(base/"case_body.vh");f<<defaultBody;}
+    check(count(lint(caseOwner+"`include \"case_body.vh\"\nendmodule\n"),"GJB10157.9.2.9")==0,
+        "native CASE/module line-equality gate uses origins, even across files");
+    {std::ofstream f(base/"case_body.vh");f<<'\n'<<defaultBody;}
+    check(count(lint(caseOwner+"`include \"case_body.vh\"\nendmodule\n"),"GJB10157.9.2.9")==1,
+        "distinct included source lines remain eligible for default-X check");
+    check(count(lint(caseOwner+"`line 1 \"logical_case.sv\" 0\n"+defaultBody+"endmodule\n"),"GJB10157.9.2.9")==0,
+        "native line field obeys line directives rather than virtual parse row");
+    for(const auto& expression:std::vector<std::string>{"4'bx001 ** a ** b","(4'bx001 ** a) ** b","4'bx001 ** (a ** b)"}) {
+        const int expected=expression=="4'bx001 ** (a ** b)"?1:2;
+        const std::string code="module power_owner(input [3:0] a,b,output [3:0] q);assign q="+expression+";endmodule";
+        check(count(lint(code+"\n"),"GJB10157.8.5")==expected,"native power grouping preserves each X-bearing arithmetic ancestor");
+        check(count(lint("`define WHOLE "+code+"\n`WHOLE\n"),"GJB10157.8.5")==expected,
+            "macro power grouping has the same recovered arithmetic ancestry");
+    }
+    for(const auto& bound:std::vector<std::string>{"0","2","UNKNOWN_BOUND"}) {
+        const std::string code="module zero_owner(input clk,output reg q);integer i;always @(posedge clk)for(i=0;i<"+bound+";i=i+1)q<=1;endmodule";
+        const int expected=bound=="0"?1:0;
+        check(count(lint(code+"\n"),"GJB10157.9.3.4")==expected,"FOR first-test zero requires a resolved integral condition");
+        check(count(lint("`define WHOLE "+code+"\n`WHOLE\n"),"GJB10157.9.3.4")==expected,
+            "macro FOR first-test keeps unknown bounds unresolved");
     }
     std::cout<<checks<<" checks, "<<failures<<" failures\n";
     return failures?1:0;

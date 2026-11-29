@@ -50,5 +50,8 @@ int main() {
           "each arithmetic ancestor reports X and Z independently");
     check({"aa", "+", "1", "?", "'x", "+", "1", ":", "bb", "+", "2"}, 1,
           "ternary branches isolated");
+    check({"'x","**","aa","**","bb"},2,"native left-associated power exposes X to both arithmetic ancestors");
+    check({"'x","**","(","aa","**","bb",")"},1,"explicit right grouping keeps X outside the inner power");
+    check({"(","'x","**","aa",")","**","bb"},2,"explicit left grouping agrees with native grammar");
     return failures ? 1 : 0;
 }

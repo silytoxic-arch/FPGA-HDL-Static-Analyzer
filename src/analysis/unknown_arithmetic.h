@@ -113,7 +113,9 @@ private:
                 lhs.unknownMask |= yes.unknownMask | no.unknownMask;
                 continue;
             }
-            const auto rhs = expression(power + (op == "**" ? 0 : 1), depth + 1);
+            // The recovered default frontend grammar declares OP_POW left
+            // associative (native table replay, pass 139), like this group.
+            const auto rhs = expression(power + 1, depth + 1);
             if (!rhs.valid) return {};
             lhs.unknownMask |= rhs.unknownMask;
             if (arithmetic(op)) {
@@ -151,7 +153,7 @@ private:
             at("^") || at("~&") || at("~|") || at("~^") || at("^~")) {
             ++position_;
             // Unary POS/NEG are intentionally not selected as binary arithmetic.
-            return expression(12, depth + 1);
+            return expression(13, depth + 1);
         }
         Value value;
         if (accept("(")) {

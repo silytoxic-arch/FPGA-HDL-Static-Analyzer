@@ -1,8 +1,10 @@
-# FPGA HDL Static Analyzer — V1.4.260
+# FPGA HDL Static Analyzer — V1.4.261
 
 [![Windows Build](https://github.com/silytoxic-arch/FPGA-HDL-Static-Analyzer/actions/workflows/windows-build.yml/badge.svg)](https://github.com/silytoxic-arch/FPGA-HDL-Static-Analyzer/actions/workflows/windows-build.yml)
 
 公开源码仓库使用 GitHub Actions 在 Windows Server 2022、Visual Studio 2022 和 Qt 6.8.3 环境中自动编译、运行全部测试并生成 Windows x64 ZIP。可在仓库的 **Actions → Windows Build** 页面手动触发，构建完成后从 `FPGA-HDL-Static-Analyzer-Windows-x64` 工件下载。
+
+V1.4.261 将 29 条控制、运算、循环和函数/任务相关条款接入展开源码，并保留来源行敏感条件。952 项展开专项通过，详见 [本轮记录](docs/v1_4_261_release.md)。
 
 V1.4.260 修复宏调用同位置诊断被错误合并的问题，并成组接入 15 条时钟/复位相关条款的展开结构及时序输入。详见 [本轮记录](docs/v1_4_260_release.md)。
 

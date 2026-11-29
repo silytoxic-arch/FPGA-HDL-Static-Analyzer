@@ -1,0 +1,12 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "engine": "Ghidra 12.1.4; fresh explicit-entry project; -noanalysis",
+  "entries": [
+    "0x18056e500",
+    "0x180573c80",
+    "0x1805849d0",
+    "0x18058d060",
+    "0x1805748e0"
+  ],
+  "boundary": "Static revalidation only. No vendor execution. Power grouping uses retained pass139 native grammar replay; survey is product consistency evidence, not a native oracle."
+}

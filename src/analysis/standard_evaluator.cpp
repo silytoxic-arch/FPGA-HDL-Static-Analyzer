@@ -96,6 +96,12 @@ struct ExpandedWidthProject {
     }
 };
 
+struct ExpandedRuleInput {
+    const core::SourceFile& source;
+    const parser::FrontendSourceView& view;
+    std::size_t inputOrdinal;
+};
+
 template<class Check>
 void forExpandedRuleRoots(AnalysisResult& result,
     std::span<const core::SourceFile> sources, const FrontendInputMap& inputs, Check check) {
@@ -109,7 +115,7 @@ void forExpandedRuleRoots(AnalysisResult& result,
         const parser::FrontendSourceView view(original,*found->second);
         if(!view.admitted()) continue;
         const auto first=result.violations.size();
-        check(view.input());
+        check(ExpandedRuleInput{view.input(),view,rootOrdinal});
         for(auto at=first;at<result.violations.size();++at) {
             auto& violation=result.violations[at];
             const auto mapped=view.reportLocation(violation.line,violation.column);
@@ -7478,7 +7484,11 @@ void checkResetBranchInsideFor(AnalysisResult& result, const core::SourceFile& s
 }
 
 void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
-                      const std::vector<parser::HdlToken>& tokens, bool vhdl) {
+                      const std::vector<parser::HdlToken>& tokens, bool vhdl,
+                      const parser::FrontendSourceView* sourceView=nullptr) {
+    const auto nativeLine=[&](std::size_t line) {
+        return sourceView?sourceView->report(line,1).line:line;
+    };
     std::vector<bool> condition(tokens.size(), false);
     const VerilogConstantExpressions constants(tokens);
     if (!vhdl) {
@@ -7569,7 +7579,7 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
         if (!vhdl && word == "endmodule") {
             if (!nativeModuleLines.empty()) nativeModuleLines.pop_back();
         } else if (!vhdl && word == "module") {
-            nativeModuleLines.push_back(token.line);
+            nativeModuleLines.push_back(nativeLine(token.line));
         }
         while (!nativeDefaultCases.empty() && nativeDefaultCases.back().end <= i)
             nativeDefaultCases.pop_back();
@@ -7595,7 +7605,7 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
                     nativeDefaultCases.push_back(NativeDefaultCase{
                         i, caseEnd,
                         !nativeModuleLines.empty() &&
-                        token.line != nativeModuleLines.back() &&
+                        nativeLine(token.line) != nativeModuleLines.back() &&
                         nativeCaseSelectorIsIdentifier(tokens, i)});
                 }
             }
@@ -13043,7 +13053,8 @@ void checkVhdlClockAsControl(AnalysisResult& result, const core::SourceFile& sou
 void checkExpandedClockAndResetRules(AnalysisResult& result,
     std::span<const core::SourceFile> sources,const AnalysisOptions& options,
     const FrontendInputMap& inputs) {
-    forExpandedRuleRoots(result,sources,inputs,[&](const core::SourceFile& source) {
+    forExpandedRuleRoots(result,sources,inputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
         AnalysisResult model;
         model.structure=parser::parseDesignUnits(source);
         for(auto& timing:parser::extractTimingInfo(source))mergeTimingInfo(model,std::move(timing));
@@ -13063,6 +13074,236 @@ void checkExpandedClockAndResetRules(AnalysisResult& result,
         checkMixedAsynchronousSetReset(model, source, tokens);
         result.violations.insert(result.violations.end(),
             std::make_move_iterator(model.violations.begin()),
+            std::make_move_iterator(model.violations.end()));
+    });
+}
+
+void checkExpandedControlAndSubprogramRules(AnalysisResult& result,
+    std::span<const core::SourceFile> sources,const AnalysisOptions& options,
+    const FrontendInputMap& inputs) {
+    (void)options;
+    forExpandedRuleRoots(result,sources,inputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
+        const auto tokens=standardTokens(source);
+        AnalysisResult model;
+        model.structure=parser::parseDesignUnits(source);
+        for(auto& timing:parser::extractTimingInfo(source))mergeTimingInfo(model,std::move(timing));
+        // Inherited generic facts refer to the same parsed root. Restore their
+        // parsed coordinates for process joins, never the coarse display origin.
+        for(const auto& violation:result.violations) {
+            if(!violation.identity||violation.identity->inputOrdinal!=input.inputOrdinal||
+               violation.identity->producer!=violation.ruleId)continue;
+            auto parsed=violation;
+            parsed.file=violation.identity->parsedLocation.file;
+            parsed.line=violation.identity->parsedLocation.line;
+            parsed.column=violation.identity->parsedLocation.column;
+            model.violations.push_back(std::move(parsed));
+        }
+        const auto inherited=model.violations.size();
+        checkLatchMixedWithCombinationalLogic(model,source,tokens);
+        checkCombinationalTristateEnable(model,source,tokens);
+        checkInternalVerilogTristate(model,source,tokens);
+        checkAlwaysIfElseNative(model, source, tokens);
+        checkDefinitelyEmptyVerilogFor(model, source, tokens);
+        checkForBodyRuntimeArithmetic(model, source, tokens);
+        checkForHeaderConsistency(model, source, tokens);
+        checkResetBranchInsideFor(model, source, tokens);
+        for (const auto index : VerilogMultipleReset(tokens).violatingAlwaysIndices())
+            emit(model, "GJB10157.6.2.10", source, tokens[index].line,
+                 tokens[index].column,
+                 "同一 always 过程的事件列表含多个显式复位/置位条件，应只使用一个复位信号");
+        for (const auto index : VerilogSizedLiteral(tokens).violatingLiteralIndices())
+            emit(model, "GJB10157.8.9", source, tokens[index].line,
+                 tokens[index].column,
+                 "数值常量缺少显式正位宽或 b/o/d/h 进制标记");
+        for (const auto index : VerilogSizedLiteral(tokens).overflowingLiteralIndices())
+            emit(model, "GJB10157.8.6", source, tokens[index].line,
+                 tokens[index].column,
+                 "显式位宽小于字面量所需位数（二进制前导零及未知位计入位数）");
+        // These native predicates consume AST/module/process/function
+        // structures. Run their bounded adapters only on the configured
+        // active branch, so an inactive directive arm cannot create a
+        // finding and an active arm is not discarded wholesale.
+        for (const auto index : detail::VerilogOverrideAssignments(tokens).find())
+            emit(model, "GJB10157.9.1.5", source,
+                 tokens[index].line, tokens[index].column,
+                 "同一控制路径中对相同信号位重复赋值，后一次赋值覆盖前一次");
+        // Native GJB10157.9.2.5 selects every AST_ALWAYS, including the
+        // always_ff frontend form, checks its immediate AST_POSEDGE /
+        // AST_NEGEDGE / AST_EDGE(0x65..0x67) children, and recursively
+        // searches each event for AST_BIT_OR / AST_LOGIC_OR(0x26/0x46).
+        // It reports once per always node, not once per operator.
+        // ev_165fc19c9ef8d627b96bd5d6a92697bc84caaaae45cfcbaa1c0f8d3e2d47a00e
+        // ev_2a16e02acb25139a18a51d208245698c12f17a782f0668b01b45b260614ed9bc
+        for (std::size_t i = 0; i + 2 < tokens.size(); ++i) {
+            if ((tokens[i].text != "always" &&
+                 tokens[i].text != "always_ff") ||
+                tokens[i + 1].text != "@" ||
+                tokens[i + 2].text != "(") continue;
+            const auto close = closeParen(tokens, i + 2);
+            if (close == tokens.size()) continue;
+            const bool hasOrOperator = std::ranges::any_of(
+                tokens.begin() + static_cast<std::ptrdiff_t>(i + 3),
+                tokens.begin() + static_cast<std::ptrdiff_t>(close),
+                [](const auto& token) { return token.text == "|" || token.text == "||"; });
+            if (hasOrOperator)
+                emit(model, "GJB10157.9.2.5", source,
+                     tokens[i].line, tokens[i].column,
+                     "显式敏感列表使用了 | 或 || 连接事件，应使用 or 或逗号分隔");
+            i = close;
+        }
+        const VerilogConstantExpressions activeConstants(tokens);
+        for (const auto index :
+             VerilogCaseLabels(tokens, activeConstants).runtimeLabelIndices())
+            emit(model, "GJB10157.9.2.6", source,
+                 tokens[index].line, tokens[index].column,
+                 "case 分支标签包含运行时变量，必须使用常量选择值");
+        for (const auto index : verilogRepeatRuntimeDependencies(
+                 source, tokens, activeConstants))
+            emit(model, "GJB10157.9.3.6", source,
+                 tokens[index].line, tokens[index].column,
+                 "避免在repeat语句表达式中使用变量.");
+        const auto recursion = detail::functionRecursion(
+            source, tokens);
+        // Native R-12-5 stores one finding per distinct cycle-member set,
+        // locates it at the first function in the discovered path, and
+        // formats the complete module/function path. Its internal text
+        // says Warning, but the official mandatory profile remains Error.
+        for (const auto& cycle : recursion.cycles) {
+            if (cycle.functions.empty()) continue;
+            const auto function = cycle.functions.front();
+            const auto index = recursion.functions[function].nameToken;
+            std::string message = "禁止调用递归函数.函数";
+            for (std::size_t i = 0; i < cycle.functions.size(); ++i) {
+                const auto& item = recursion.functions[cycle.functions[i]];
+                auto functionName = item.name;
+                if (!functionName.empty() && functionName.front() == '\\')
+                    functionName.erase(functionName.begin());
+                if (i != 0) message += "、";
+                message += item.moduleName + "/" + functionName;
+            }
+            message += cycle.functions.size() == 1 ? "存在递归调用" : "组成递归调用";
+            emit(model, "GJB10157.9.3.5", source,
+                 tokens[index].line, tokens[index].column,
+                 message);
+        }
+        for (const auto index :
+             VerilogIndexChecks(source, tokens).complexIndexIndices())
+            emit(model, "GJB10157.9.4.10", source,
+                 tokens[index].line, tokens[index].column,
+                 "建议数组索引为简单的信号，避免使用表达式");
+        // Native slot 2 admits only AST type 4 (FUNCTION); the run
+        // recursively collects every AST_ASSIGN_LE descendant.
+        // ev_6228d5daa98a640bf83594b507d1ca5a22af12a6d3e31f0474d77867446620e9
+        // ev_479db7b1c96fbb20ca9f2d8e00fe26f5b1fa2aa94d3fe2b8beaaf441093a18c1
+        for (const auto index : functionNonblockingAssignments(tokens))
+            emit(model, "GJB10157.9.4.3", source,
+                 tokens[index].line, tokens[index].column,
+                 "禁止在function语句中使用非阻塞赋值.");
+        // Native R-13-4 emits at the ASSIGN_EQ first child and uses a
+        // distinct function/task prefix followed by the normalized signal
+        // name and the shared suffix. The inventory severity is Warning.
+        for (const auto& write : detail::globalRegBlockingWrites(tokens)) {
+            const auto& token = tokens[write.token];
+            emit(model, "GJB10157.9.4.4", source, token.line, token.column,
+                 std::string{write.function ? "在function语句中，禁止对全局信号" :
+                                              "在task语句中，禁止对全局信号"} +
+                     write.signal + "进行赋值");
+        }
+        // Native R-13-5 reports the assignment root location and embeds
+        // both independently inferred child widths in this exact text.
+        for (const auto& mismatch : detail::functionReturnWidthMismatches(tokens)) {
+            const auto& token = tokens[mismatch.token];
+            emit(model, "GJB10157.9.4.5", source, token.line, token.column,
+                 "在function语句中，返回值的位宽" +
+                     std::to_string(mismatch.returnWidth) +
+                     "与输入信号的位宽" + std::to_string(mismatch.inputWidth) +
+                     "不一致");
+        }
+        // Native R-13-6 formats widths in assignment-child order and
+        // appends the internal task formal's source name by direction.
+        for (const auto& mismatch : detail::taskArgumentWidthMismatches(tokens)) {
+            const auto& token = tokens[mismatch.token];
+            emit(model, "GJB10157.9.4.6", source, token.line, token.column,
+                 "task语句，输入信号的位宽" + std::to_string(mismatch.leftWidth) +
+                     "与输出信号的位宽" + std::to_string(mismatch.rightWidth) +
+                     "不一致" +
+                     (mismatch.direction == detail::TaskBindingDirection::Input ?
+                          "，任务输入：" : "，任务输出：") +
+                     mismatch.formalName);
+        }
+        // Native 8.4/8.5 and 9.2.2/9.2.4/9.2.8/9.2.9 consume
+        // expression/case nodes produced by the frontend. Run the bounded
+        // source adapters on the immutable expanded branch. Offsets address
+        // that input; native source-line gates resolve through input.view.
+        expressionChecks(model, source, tokens, false,&input.view);
+        unsigned activeModuleDepth = 0;
+        unsigned activeTaskDepth = 0;
+        unsigned activeSubprogramDepth = 0;
+        for (std::size_t i = 0; i < tokens.size(); ++i) {
+            const auto& token = tokens[i];
+            if (token.kind == parser::HdlTokenKind::Identifier) {
+                if (token.text == "module" || token.text == "macromodule" ||
+                    token.text == "interface" || token.text == "program") {
+                    ++activeModuleDepth;
+                } else if (token.text == "endmodule" ||
+                           token.text == "endinterface" ||
+                           token.text == "endprogram") {
+                    if (activeModuleDepth != 0) --activeModuleDepth;
+                    activeTaskDepth = 0;
+                    activeSubprogramDepth = 0;
+                } else if (token.text == "task") {
+                    ++activeTaskDepth;
+                    ++activeSubprogramDepth;
+                } else if (token.text == "function") {
+                    ++activeSubprogramDepth;
+                } else if (token.text == "endtask") {
+                    if (activeTaskDepth != 0) --activeTaskDepth;
+                    if (activeSubprogramDepth != 0) --activeSubprogramDepth;
+                } else if (token.text == "endfunction" &&
+                           activeSubprogramDepth != 0) {
+                    --activeSubprogramDepth;
+                }
+            }
+            const bool assignmentDelay = i > 0 &&
+                (tokens[i - 1].text == "=" ||
+                 tokens[i - 1].text == "<=");
+            if (activeTaskDepth != 0 && token.text == "#" &&
+                !assignmentDelay) {
+                // Native 9.4.1 selects AST_TASK descendants, and its
+                // assignment branch requires +0x29b. The only recovered
+                // real writer of that byte is Bison production 545:
+                // behavioral_stmt -> non_opt_delay behavioral_stmt.
+                // Therefore every active task-body prefix '#' is a proven
+                // source adapter, including macro and parenthesized forms.
+                // Intra-assignment delay productions do not set this flag.
+                // ev_9a12ca9f702b1999aa1ef7e39b23adad3bd6fa78676f156ac98d9b3bfc5fa0cb
+                // docs/evidence/native_verilog_task_timing_9_4_1_findings.md
+                emit(model, "GJB10157.9.4.1", source, token.line, token.column,
+                     "task 中使用了前置 # 延时控制语句");
+            }
+            if (token.text == "initial" &&
+                token.kind == parser::HdlTokenKind::Identifier &&
+                activeModuleDepth != 0 && activeSubprogramDepth == 0) {
+                // Native 9.4.2 collects AST_INITIAL(0x53) nodes carrying
+                // +0x2a9 == 1. The unique recovered constant-one producer
+                // creates AST_INITIAL from the ANTLR initial_construct
+                // frontend context, sets the byte, then attaches its
+                // statement/block. The native recursive selector can only
+                // receive a node accepted by that parser production, so
+                // malformed task/function-local tokens and text outside a
+                // module-like design unit are excluded. Generate regions
+                // remain admitted because they are module items. Generated
+                // AST nodes without the frontend marker are also excluded.
+                // ev_b433931bb0da8d65d2a7ef81e810377c6eaab9d239e0985dd106560ff457f050
+                // docs/evidence/native_verilog_initial_9_4_2_findings.md
+                emit(model, "GJB10157.9.4.2", source, token.line, token.column,
+                     "禁止使用initial语句");
+            }
+        }
+
+        result.violations.insert(result.violations.end(),
+            std::make_move_iterator(model.violations.begin()+static_cast<std::ptrdiff_t>(inherited)),
             std::make_move_iterator(model.violations.end()));
     });
 }
@@ -14552,9 +14793,6 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
             checkTopLevelVerilogGlueLogic(result, source, activeTokens, options);
             checkNonTopVerilogHierarchyLogic(result, source, activeTokens, options);
             checkRegisteredVerilogModuleOutputs(result, source, activeTokens);
-            checkLatchMixedWithCombinationalLogic(result, source, activeTokens);
-            checkCombinationalTristateEnable(result, source, activeTokens);
-            checkInternalVerilogTristate(result, source, activeTokens);
             // Native GJB10157.10.3/.10.4 share the recovered FSM relation
             // model.  FUN_18050d6e0 reports .10.3 only when its synthetic
             // `init` relation is absent; FUN_1805138b0 reports .10.4 only for
@@ -14652,206 +14890,6 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
                         emit(result, "GJB10157.5.1.7", source,
                              port.location.line, port.location.column,
                              "一行中存在多个端口声明");
-                }
-            }
-            checkAlwaysIfElseNative(result, source, activeTokens);
-            checkDefinitelyEmptyVerilogFor(result, source, activeTokens);
-            checkForBodyRuntimeArithmetic(result, source, activeTokens);
-            checkForHeaderConsistency(result, source, activeTokens);
-            checkResetBranchInsideFor(result, source, activeTokens);
-            for (const auto index : VerilogMultipleReset(activeTokens).violatingAlwaysIndices())
-                emit(result, "GJB10157.6.2.10", source, activeTokens[index].line,
-                     activeTokens[index].column,
-                     "同一 always 过程的事件列表含多个显式复位/置位条件，应只使用一个复位信号");
-            for (const auto index : VerilogSizedLiteral(activeTokens).violatingLiteralIndices())
-                emit(result, "GJB10157.8.9", source, activeTokens[index].line,
-                     activeTokens[index].column,
-                     "数值常量缺少显式正位宽或 b/o/d/h 进制标记");
-            for (const auto index : VerilogSizedLiteral(activeTokens).overflowingLiteralIndices())
-                emit(result, "GJB10157.8.6", source, activeTokens[index].line,
-                     activeTokens[index].column,
-                     "显式位宽小于字面量所需位数（二进制前导零及未知位计入位数）");
-            // These native predicates consume AST/module/process/function
-            // structures. Run their bounded adapters only on the configured
-            // active branch, so an inactive directive arm cannot create a
-            // finding and an active arm is not discarded wholesale.
-            for (const auto index : detail::VerilogOverrideAssignments(activeTokens).find())
-                emit(result, "GJB10157.9.1.5", source,
-                     activeTokens[index].line, activeTokens[index].column,
-                     "同一控制路径中对相同信号位重复赋值，后一次赋值覆盖前一次");
-            // Native GJB10157.9.2.5 selects every AST_ALWAYS, including the
-            // always_ff frontend form, checks its immediate AST_POSEDGE /
-            // AST_NEGEDGE / AST_EDGE(0x65..0x67) children, and recursively
-            // searches each event for AST_BIT_OR / AST_LOGIC_OR(0x26/0x46).
-            // It reports once per always node, not once per operator.
-            // ev_165fc19c9ef8d627b96bd5d6a92697bc84caaaae45cfcbaa1c0f8d3e2d47a00e
-            // ev_2a16e02acb25139a18a51d208245698c12f17a782f0668b01b45b260614ed9bc
-            for (std::size_t i = 0; i + 2 < activeTokens.size(); ++i) {
-                if ((activeTokens[i].text != "always" &&
-                     activeTokens[i].text != "always_ff") ||
-                    activeTokens[i + 1].text != "@" ||
-                    activeTokens[i + 2].text != "(") continue;
-                const auto close = closeParen(activeTokens, i + 2);
-                if (close == activeTokens.size()) continue;
-                const bool hasOrOperator = std::ranges::any_of(
-                    activeTokens.begin() + static_cast<std::ptrdiff_t>(i + 3),
-                    activeTokens.begin() + static_cast<std::ptrdiff_t>(close),
-                    [](const auto& token) { return token.text == "|" || token.text == "||"; });
-                if (hasOrOperator)
-                    emit(result, "GJB10157.9.2.5", source,
-                         activeTokens[i].line, activeTokens[i].column,
-                         "显式敏感列表使用了 | 或 || 连接事件，应使用 or 或逗号分隔");
-                i = close;
-            }
-            const VerilogConstantExpressions activeConstants(activeTokens);
-            for (const auto index :
-                 VerilogCaseLabels(activeTokens, activeConstants).runtimeLabelIndices())
-                emit(result, "GJB10157.9.2.6", source,
-                     activeTokens[index].line, activeTokens[index].column,
-                     "case 分支标签包含运行时变量，必须使用常量选择值");
-            for (const auto index : verilogRepeatRuntimeDependencies(
-                     preprocessed.source, activeTokens, activeConstants))
-                emit(result, "GJB10157.9.3.6", source,
-                     activeTokens[index].line, activeTokens[index].column,
-                     "避免在repeat语句表达式中使用变量.");
-            const auto recursion = detail::functionRecursion(
-                preprocessed.source, activeTokens);
-            // Native R-12-5 stores one finding per distinct cycle-member set,
-            // locates it at the first function in the discovered path, and
-            // formats the complete module/function path. Its internal text
-            // says Warning, but the official mandatory profile remains Error.
-            for (const auto& cycle : recursion.cycles) {
-                if (cycle.functions.empty()) continue;
-                const auto function = cycle.functions.front();
-                const auto index = recursion.functions[function].nameToken;
-                std::string message = "禁止调用递归函数.函数";
-                for (std::size_t i = 0; i < cycle.functions.size(); ++i) {
-                    const auto& item = recursion.functions[cycle.functions[i]];
-                    auto functionName = item.name;
-                    if (!functionName.empty() && functionName.front() == '\\')
-                        functionName.erase(functionName.begin());
-                    if (i != 0) message += "、";
-                    message += item.moduleName + "/" + functionName;
-                }
-                message += cycle.functions.size() == 1 ? "存在递归调用" : "组成递归调用";
-                emit(result, "GJB10157.9.3.5", source,
-                     activeTokens[index].line, activeTokens[index].column,
-                     message);
-            }
-            for (const auto index :
-                 VerilogIndexChecks(preprocessed.source, activeTokens).complexIndexIndices())
-                emit(result, "GJB10157.9.4.10", source,
-                     activeTokens[index].line, activeTokens[index].column,
-                     "建议数组索引为简单的信号，避免使用表达式");
-            // Native slot 2 admits only AST type 4 (FUNCTION); the run
-            // recursively collects every AST_ASSIGN_LE descendant.
-            // ev_6228d5daa98a640bf83594b507d1ca5a22af12a6d3e31f0474d77867446620e9
-            // ev_479db7b1c96fbb20ca9f2d8e00fe26f5b1fa2aa94d3fe2b8beaaf441093a18c1
-            for (const auto index : functionNonblockingAssignments(activeTokens))
-                emit(result, "GJB10157.9.4.3", source,
-                     activeTokens[index].line, activeTokens[index].column,
-                     "禁止在function语句中使用非阻塞赋值.");
-            // Native R-13-4 emits at the ASSIGN_EQ first child and uses a
-            // distinct function/task prefix followed by the normalized signal
-            // name and the shared suffix. The inventory severity is Warning.
-            for (const auto& write : detail::globalRegBlockingWrites(activeTokens)) {
-                const auto& token = activeTokens[write.token];
-                emit(result, "GJB10157.9.4.4", source, token.line, token.column,
-                     std::string{write.function ? "在function语句中，禁止对全局信号" :
-                                                  "在task语句中，禁止对全局信号"} +
-                         write.signal + "进行赋值");
-            }
-            // Native R-13-5 reports the assignment root location and embeds
-            // both independently inferred child widths in this exact text.
-            for (const auto& mismatch : detail::functionReturnWidthMismatches(activeTokens)) {
-                const auto& token = activeTokens[mismatch.token];
-                emit(result, "GJB10157.9.4.5", source, token.line, token.column,
-                     "在function语句中，返回值的位宽" +
-                         std::to_string(mismatch.returnWidth) +
-                         "与输入信号的位宽" + std::to_string(mismatch.inputWidth) +
-                         "不一致");
-            }
-            // Native R-13-6 formats widths in assignment-child order and
-            // appends the internal task formal's source name by direction.
-            for (const auto& mismatch : detail::taskArgumentWidthMismatches(activeTokens)) {
-                const auto& token = activeTokens[mismatch.token];
-                emit(result, "GJB10157.9.4.6", source, token.line, token.column,
-                     "task语句，输入信号的位宽" + std::to_string(mismatch.leftWidth) +
-                         "与输出信号的位宽" + std::to_string(mismatch.rightWidth) +
-                         "不一致" +
-                         (mismatch.direction == detail::TaskBindingDirection::Input ?
-                              "，任务输入：" : "，任务输出：") +
-                         mismatch.formalName);
-            }
-            // Native 8.4/8.5 and 9.2.2/9.2.4/9.2.8/9.2.9 consume
-            // expression/case nodes produced by the frontend. Run the bounded
-            // source adapters on the configured active branch only. The
-            // preprocessed SourceFile is required because active-token offsets
-            // address its content; it preserves the original path and physical
-            // line mapping used by diagnostics.
-            expressionChecks(result, preprocessed.source, activeTokens, false);
-            unsigned activeModuleDepth = 0;
-            unsigned activeTaskDepth = 0;
-            unsigned activeSubprogramDepth = 0;
-            for (std::size_t i = 0; i < activeTokens.size(); ++i) {
-                const auto& token = activeTokens[i];
-                if (token.kind == parser::HdlTokenKind::Identifier) {
-                    if (token.text == "module" || token.text == "macromodule" ||
-                        token.text == "interface" || token.text == "program") {
-                        ++activeModuleDepth;
-                    } else if (token.text == "endmodule" ||
-                               token.text == "endinterface" ||
-                               token.text == "endprogram") {
-                        if (activeModuleDepth != 0) --activeModuleDepth;
-                        activeTaskDepth = 0;
-                        activeSubprogramDepth = 0;
-                    } else if (token.text == "task") {
-                        ++activeTaskDepth;
-                        ++activeSubprogramDepth;
-                    } else if (token.text == "function") {
-                        ++activeSubprogramDepth;
-                    } else if (token.text == "endtask") {
-                        if (activeTaskDepth != 0) --activeTaskDepth;
-                        if (activeSubprogramDepth != 0) --activeSubprogramDepth;
-                    } else if (token.text == "endfunction" &&
-                               activeSubprogramDepth != 0) {
-                        --activeSubprogramDepth;
-                    }
-                }
-                const bool assignmentDelay = i > 0 &&
-                    (activeTokens[i - 1].text == "=" ||
-                     activeTokens[i - 1].text == "<=");
-                if (activeTaskDepth != 0 && token.text == "#" &&
-                    !assignmentDelay) {
-                    // Native 9.4.1 selects AST_TASK descendants, and its
-                    // assignment branch requires +0x29b. The only recovered
-                    // real writer of that byte is Bison production 545:
-                    // behavioral_stmt -> non_opt_delay behavioral_stmt.
-                    // Therefore every active task-body prefix '#' is a proven
-                    // source adapter, including macro and parenthesized forms.
-                    // Intra-assignment delay productions do not set this flag.
-                    // ev_9a12ca9f702b1999aa1ef7e39b23adad3bd6fa78676f156ac98d9b3bfc5fa0cb
-                    // docs/evidence/native_verilog_task_timing_9_4_1_findings.md
-                    emit(result, "GJB10157.9.4.1", source, token.line, token.column,
-                         "task 中使用了前置 # 延时控制语句");
-                }
-                if (token.text == "initial" &&
-                    token.kind == parser::HdlTokenKind::Identifier &&
-                    activeModuleDepth != 0 && activeSubprogramDepth == 0) {
-                    // Native 9.4.2 collects AST_INITIAL(0x53) nodes carrying
-                    // +0x2a9 == 1. The unique recovered constant-one producer
-                    // creates AST_INITIAL from the ANTLR initial_construct
-                    // frontend context, sets the byte, then attaches its
-                    // statement/block. The native recursive selector can only
-                    // receive a node accepted by that parser production, so
-                    // malformed task/function-local tokens and text outside a
-                    // module-like design unit are excluded. Generate regions
-                    // remain admitted because they are module items. Generated
-                    // AST nodes without the frontend marker are also excluded.
-                    // ev_b433931bb0da8d65d2a7ef81e810377c6eaab9d239e0985dd106560ff457f050
-                    // docs/evidence/native_verilog_initial_9_4_2_findings.md
-                    emit(result, "GJB10157.9.4.2", source, token.line, token.column,
-                         "禁止使用initial语句");
                 }
             }
         }
@@ -16237,7 +16275,8 @@ void checkNativeVerilogVectorLogical(AnalysisResult& result,
     // ev_025e8620d4259b128b7931578411d267230b470f26259611fa352340b7fd16b4
     (void)options;
     const ExpandedWidthProject project(sources,frontendInputs);
-    forExpandedRuleRoots(result,sources,frontendInputs,[&](const core::SourceFile& source) {
+    forExpandedRuleRoots(result,sources,frontendInputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
         const auto tokens = standardTokens(source);
         const auto units = parser::parseDesignUnits(source);
         for (const auto& unit : units) {
@@ -16390,7 +16429,8 @@ void checkNativeVerilogConditionWidths(AnalysisResult& result,
     // adapter therefore admits the same bounded flag-zero expression subset
     // used by 8.8, while unknown expressions remain review-required.
     // ev_e0082122fcb1468be95b5422fb45284bdf8fa25597cb3114b809da50443e7a94
-    forExpandedRuleRoots(result,sources,frontendInputs,[&](const core::SourceFile& source) {
+    forExpandedRuleRoots(result,sources,frontendInputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
         const auto tokens=standardTokens(source);
         for (const auto& unit : parser::parseDesignUnits(source)) {
             if (unit.kind != parser::DesignUnitKind::VerilogModule) continue;
@@ -16499,7 +16539,8 @@ void checkNativeVerilogAssignmentWidths(AnalysisResult& result,
     // AST_MUL: it sums child widths instead of taking their maximum.
     // ev_ba7c5d2230d301bad7129b407ba296b167e5e1bd805b43f7d517d5fb85be2c25
     (void)options;
-    forExpandedRuleRoots(result,sources,frontendInputs,[&](const core::SourceFile& source) {
+    forExpandedRuleRoots(result,sources,frontendInputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
         const auto tokens = standardTokens(source);
         for (const auto& unit : parser::parseDesignUnits(source)) {
             if (unit.kind != parser::DesignUnitKind::VerilogModule) continue;
@@ -16663,7 +16704,8 @@ void checkNativeVerilogCaseFallback(AnalysisResult& result,
     // ev_e69cc1c5a34d9cccdde7754f61613b89544679ed77ae679a1ee94a84b9dff82c
     // ev_8e1f2c6a9a8140cca8d40a38d0ea81fab5d70826fe87a63eb8e495f0b446e2ae
     (void)options;
-    forExpandedRuleRoots(result,sources,frontendInputs,[&](const core::SourceFile& source) {
+    forExpandedRuleRoots(result,sources,frontendInputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
         const auto tokens = standardTokens(source);
         for (std::size_t caseToken = 0; caseToken + 2 < tokens.size(); ++caseToken) {
             const auto& kind = tokens[caseToken].text;
@@ -16847,7 +16889,8 @@ void checkNativeVerilogCaseOverlap(AnalysisResult& result,
     // emits at the later label; there is no first-match break.
     // ev_2df0538f0bc68b70437ba5da70a47c50a5c70f900c63bb943a806baf7392318f
     (void)options;
-    forExpandedRuleRoots(result,sources,frontendInputs,[&](const core::SourceFile& source) {
+    forExpandedRuleRoots(result,sources,frontendInputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
         const auto tokens = standardTokens(source);
         for (std::size_t caseToken = 0; caseToken + 2 < tokens.size(); ++caseToken) {
             const auto& caseKind = tokens[caseToken].text;
@@ -16945,7 +16988,8 @@ void checkNativeVerilogCaseItemWidths(AnalysisResult& result,
     // 0x180581f83-0x180581fbd.
     (void)options;
     const ExpandedWidthProject project(sources,frontendInputs);
-    forExpandedRuleRoots(result,sources,frontendInputs,[&](const core::SourceFile& source) {
+    forExpandedRuleRoots(result,sources,frontendInputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
         const auto tokens = standardTokens(source);
         const auto units = parser::parseDesignUnits(source);
         for (const auto& unit : units) {
@@ -17624,6 +17668,8 @@ static void evaluateStandardProfile(AnalysisResult& result,
     }
     if (profile->id == "GJB10157-2021")
         checkExpandedClockAndResetRules(result,sources,options,frontendBySource);
+    if (profile->id == "GJB10157-2021")
+        checkExpandedControlAndSubprogramRules(result,sources,options,frontendBySource);
     if (profile->id == "GJB10157-2021")
         checkNativeVerilogParameterReuse(result, sources, options,frontendBySource);
     if (profile->id == "GJB10157-2021")

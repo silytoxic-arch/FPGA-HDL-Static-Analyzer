@@ -564,19 +564,31 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native FUN_180557340 visits a process group map only when its size is greater than one. For each group it copies and rehashes a byte-key container, counts that group once when any key equals 1, and emits one warning as soon as the second qualifying group is reached. Upstream Yosys assigns value 1 to active-high State::S1 and level-sensitive SyncType::ST1. Product independently maps this core to distinct explicitly edge-triggered event names used by if guards, with one separate clock event and a nonblocking assignment; always and always_ff are supported.",
+      "predicate": "Native FUN_180557340 visits a process group map only when its size is greater than one. For each group it copies and rehashes a byte-key container, counts that group once when any key equals 1, and emits one warning as soon as the second qualifying group is reached. Upstream Yosys assigns value 1 to active-high State::S1 and level-sensitive SyncType::ST1. Product independently maps this core to distinct explicitly edge-triggered event names used by if guards, with one separate clock event and a nonblocking assignment; always and always_ff are supported. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "docs/evidence/native_verilog_multiple_reset_6_2_10_findings.md",
         "reverse-tools/evidence/remaining_rules/180557340.c",
         "reverse-tools/evidence/remaining_rules/18027f050.c",
         "reverse-tools/evidence/remaining_rules/1802873a0.c",
-        "attachment:examples_html/GJB10157_VLOG.6.2.10.html#sha256=6114ef9bccd161a76810cc6a97ff2bb5a25e9e4756bc033952260afbc35814f8"
+        "attachment:examples_html/GJB10157_VLOG.6.2.10.html#sha256=6114ef9bccd161a76810cc6a97ff2bb5a25e9e4756bc033952260afbc35814f8",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/verilog_multiple_reset.h + src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/verilog_multiple_reset_tests.cpp",
+      "additionalTests": [
+        "tests/verilog_multiple_reset_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.6.2.10.html",
         "sha256": "6114ef9bccd161a76810cc6a97ff2bb5a25e9e4756bc033952260afbc35814f8"
@@ -593,7 +605,8 @@
           "matched": true
         }
       ],
-      "limitations": "The proprietary producer that assigns source signals to native groups remains unavailable, so State::S1 versus SyncType::ST1 cannot be distinguished solely from the consumer. Product deliberately admits only simple explicitly parenthesized edge lists and begin/end bodies after conditional preprocessing. Macros, event expressions, implicit event controls, synchronous-only reset trees, hierarchy binding and vendor diagnostic location remain ManualReviewRequired. Full vendor equivalence is not claimed."
+      "limitations": "The proprietary producer that assigns source signals to native groups remains unavailable, so State::S1 versus SyncType::ST1 cannot be distinguished solely from the consumer. Product deliberately admits only simple explicitly parenthesized edge lists and begin/end bodies after conditional preprocessing. Macros, event expressions, implicit event controls, synchronous-only reset trees, hierarchy binding and vendor diagnostic location remain ManualReviewRequired. Full vendor equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-14-1",
@@ -6082,17 +6095,29 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 1 admits AST_MODULE(2). FUN_18056e500 gathers AST_ALWAYS(0x52), excludes processes containing AST_POSEDGE/AST_NEGEDGE(0x65/0x66), finds IF default branches through FUN_180560070, and sends AST_ASSIGN_EQ/LE(0x55/0x56) to FUN_18056f800, which records a normalized assignment target plus RHS AST_IDENTIFIER(0x13) names. The packaged violation has explicit self-hold C=C in the same combinational process as independent target D. Product reports non-latch targets in a process containing a definite explicit self-hold or existing control-flow-proven inferred latch.",
+      "predicate": "Native slot 1 admits AST_MODULE(2). FUN_18056e500 gathers AST_ALWAYS(0x52), excludes processes containing AST_POSEDGE/AST_NEGEDGE(0x65/0x66), finds IF default branches through FUN_180560070, and sends AST_ASSIGN_EQ/LE(0x55/0x56) to FUN_18056f800, which records a normalized assignment target plus RHS AST_IDENTIFIER(0x13) names. The packaged violation has explicit self-hold C=C in the same combinational process as independent target D. Product reports non-latch targets in a process containing a definite explicit self-hold or existing control-flow-proven inferred latch. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_ef7a798da6d1f5a123bf8eacbd11ee8ac475347f5231741fde070b34055cd06d",
         "ev_aaa493aac258e6c8e9f4d04fcd2ebeb575f37e5d55e363a21c32a358a3f3965b",
-        "docs/evidence/native_verilog_latch_separation_7_2_3_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_latch_separation_7_2_3_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.7.2.3.html",
         "sha256": "27fd76672dd2f0c922a6e00968b0e5f4e6c81dca553eeaea82382f1f3c65228b"
@@ -6109,7 +6134,8 @@
           "matched": true
         }
       ],
-      "limitations": "The native record comparison and all report branches, bit/range target normalization, case-form latches, multiple nested conditions, synthesis-derived latch inference, aliases, macros, generate constructs and exact native diagnostic multiplicity remain unresolved. Product handles simple assignment targets in bounded combinational processes and reuses only definite existing latch findings. No finding remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "The native record comparison and all report branches, bit/range target normalization, case-form latches, multiple nested conditions, synthesis-derived latch inference, aliases, macros, generate constructs and exact native diagnostic multiplicity remain unresolved. Product handles simple assignment targets in bounded combinational processes and reuses only definite existing latch findings. No finding remains ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-8-1",
@@ -6191,17 +6217,29 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 1 admits AST_MODULE(2). FUN_18070b040 constructs and traverses a synthesized connectivity model, while the packaged examples establish the observable classification: a continuous combinational expression output used as the condition source of a Z-valued tri-state drive is reported; direct module inputs, edge-triggered register outputs and black-box outputs are accepted. Product maps that definite source subset and reports the originating combinational driver once.",
+      "predicate": "Native slot 1 admits AST_MODULE(2). FUN_18070b040 constructs and traverses a synthesized connectivity model, while the packaged examples establish the observable classification: a continuous combinational expression output used as the condition source of a Z-valued tri-state drive is reported; direct module inputs, edge-triggered register outputs and black-box outputs are accepted. Product maps that definite source subset and reports the originating combinational driver once. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_188aca2a42524e501637351540e16f64eba88a95345836312f576d307c154699",
         "ev_aaa493aac258e6c8e9f4d04fcd2ebeb575f37e5d55e363a21c32a358a3f3965b",
-        "docs/evidence/native_verilog_tristate_enable_7_3_1_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_tristate_enable_7_3_1_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.7.3.1.html",
         "sha256": "f4391175d75b99e9d55039e768ab535a33a40af2d081470bbeec440d6987fd4d"
@@ -6218,7 +6256,8 @@
           "matched": true
         }
       ],
-      "limitations": "The full synthesized connectivity model, primitive and library-cell semantics, cross-module propagation, procedural combinational drivers, complex condition lowering, multi-driver resolution, parameter/generate elaboration and exact native diagnostic multiplicity remain unresolved. Product follows direct continuous aliases to a definite continuous logic expression only. Unknown sources remain ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "The full synthesized connectivity model, primitive and library-cell semantics, cross-module propagation, procedural combinational drivers, complex condition lowering, multi-driver resolution, parameter/generate elaboration and exact native diagnostic multiplicity remain unresolved. Product follows direct continuous aliases to a definite continuous logic expression only. Unknown sources remain ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-8-2",
@@ -6300,17 +6339,29 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 1 FUN_1807095f0 admits only AST_ASSIGN(0x4d). FUN_180707090 then walks synthesized connectivity records and distinguishes internal tri-state nodes from module-boundary ports. The packaged example reports continuous assignments whose internal targets can be driven to Z while permitting the same Z-valued conditional drive on an inout port. Product checks the definite source subset: a continuous assignment with a Z-valued numeric literal and a simple target that is not an output or inout port.",
+      "predicate": "Native slot 1 FUN_1807095f0 admits only AST_ASSIGN(0x4d). FUN_180707090 then walks synthesized connectivity records and distinguishes internal tri-state nodes from module-boundary ports. The packaged example reports continuous assignments whose internal targets can be driven to Z while permitting the same Z-valued conditional drive on an inout port. Product checks the definite source subset: a continuous assignment with a Z-valued numeric literal and a simple target that is not an output or inout port. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_2209a945bd76ac52c180022bc03deeec1625d228b0f614923da576ab9dbb2a73",
         "ev_e331c21365e2bf52ef4363c343c0903f327a1e6fd4ae50bd935b7c520c1b078d",
-        "docs/evidence/native_verilog_internal_tristate_7_3_2_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_internal_tristate_7_3_2_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.7.3.2.html",
         "sha256": "2c5b4486346c5b43af6e063aa5d1418e479006b6d479d611f2687625159ada8e"
@@ -6327,7 +6378,8 @@
           "matched": true
         }
       ],
-      "limitations": "The full native synthesized connectivity traversal, propagated tri-state values, aliases, cells and primitives, cross-module hierarchy, compound assignment targets, parameter/generate elaboration and exact native diagnostic multiplicity remain unresolved. Product reports only direct lexical Z literals in bounded simple-target continuous assignments. No finding remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "The full native synthesized connectivity traversal, propagated tri-state values, aliases, cells and primitives, cross-module hierarchy, compound assignment targets, parameter/generate elaboration and exact native diagnostic multiplicity remain unresolved. Product reports only direct lexical Z literals in bounded simple-target continuous assignments. No finding remains ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "A-8-1",
@@ -6835,17 +6887,28 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 1 admits only AST_LT/LE/GE/GT (0x34,0x35,0x3a,0x3b), excluding equality nodes 0x36..0x39. Slot 0 recursively gathers AST_CONSTANT descendants for each admitted relation; encoded byte 0x03 and byte 0x02 are counted and reported in separate branches, so one constant containing both X and Z produces two diagnostics. After configured conditional preprocessing, the product uses a precedence-aware expression tree adapter and preserves unknown-literal ownership within each active relation subtree.",
+      "predicate": "Native slot 1 admits only AST_LT/LE/GE/GT (0x34,0x35,0x3a,0x3b), excluding equality nodes 0x36..0x39. Slot 0 recursively gathers AST_CONSTANT descendants for each admitted relation; encoded byte 0x03 and byte 0x02 are counted and reported in separate branches, so one constant containing both X and Z produces two diagnostics. After configured conditional preprocessing, the product uses a precedence-aware expression tree adapter and preserves unknown-literal ownership within each active relation subtree. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_5e17a6c6e87602b5fa6286d7a26085bc1b82d4462303d398c15d665cadd70b2d",
         "ev_473875f4f554fb93cae96251faccef0ad463f20b718c02d25f68547c89dab789",
-        "docs/evidence/native_unknown_relation_8_4_findings.md#FUN_180573c80"
+        "docs/evidence/native_unknown_relation_8_4_findings.md#FUN_180573c80",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.8.4.html",
         "sha256": "4fecce6ac8419af19c3c247ff7fee79700580302d1801f704c04d12b41fe60ce"
@@ -6862,7 +6925,8 @@
           "matched": true
         }
       ],
-      "limitations": "The semantic mapping of encoded bytes 0x02/0x03 to Z/X is corroborated by the packaged examples and related native rules but debug type names are absent. Constant folding through parameters/functions, complete macro/include expansion and provenance, generated scopes, frontend transformations and waiver behavior remain unresolved. Preprocessing failures are not guessed. Unsupported forms remain ManualReviewRequired; full native equivalence is not claimed."
+      "limitations": "The semantic mapping of encoded bytes 0x02/0x03 to Z/X is corroborated by the packaged examples and related native rules but debug type names are absent. Constant folding through parameters/functions, complete macro/include expansion and provenance, generated scopes, frontend transformations and waiver behavior remain unresolved. Preprocessing failures are not guessed. Unsupported forms remain ManualReviewRequired; full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-9-5",
@@ -6912,17 +6976,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 0 collects AST_ALWAYS/AST_ASSIGN roots, then binary AST_ADD/SUB/MUL/DIV/MOD/POW descendants. For every selected arithmetic node it calls the recursive constant helper independently with z and x; encoded byte 0x03/0x02 yields one diagnostic per state per arithmetic node. After configured conditional preprocessing, the product preserves exact expression-subtree ownership and nested-node multiplicity in the active branch.",
+      "predicate": "Native slot 0 collects AST_ALWAYS/AST_ASSIGN roots, then binary AST_ADD/SUB/MUL/DIV/MOD/POW descendants. For every selected arithmetic node it calls the recursive constant helper independently with z and x; encoded byte 0x03/0x02 yields one diagnostic per state per arithmetic node. After configured conditional preprocessing, the product preserves exact expression-subtree ownership and nested-node multiplicity in the active branch. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_869231e3e00357939a5cde478f93d051e876601f110406d8c9083277445d45eb",
         "ev_64f1059ebe9591553a1ca8ce04e68a11ec13f174085f30430d2355624bf9696d",
-        "docs/evidence/native_unknown_arithmetic_8_5_findings.md#fun_1805757d0"
+        "docs/evidence/native_unknown_arithmetic_8_5_findings.md#fun_1805757d0",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/unknown_arithmetic_tests.cpp",
+      "additionalTests": [
+        "tests/unknown_arithmetic_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc",
+        "tests/unknown_arithmetic_tests.cpp"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.8.5.html",
         "sha256": "38f9f8082363eb652fda84acf24411402c8ea0e9c4c7626f6039a8cbad819cf0"
@@ -6939,7 +7016,8 @@
           "matched": true
         }
       ],
-      "limitations": "Frontend constant folding, complete macro/include expansion and provenance, generated scopes, complete SystemVerilog expression grammar and waiver behavior remain unresolved. Preprocessing failures are not guessed. Unsupported forms remain ManualReviewRequired; full native equivalence is not claimed."
+      "limitations": "Frontend constant folding, complete macro/include expansion and provenance, generated scopes, complete SystemVerilog expression grammar and waiver behavior remain unresolved. Preprocessing failures are not guessed. Unsupported forms remain ManualReviewRequired; full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-9-6",
@@ -6989,17 +7067,29 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native FUN_180575950 parses the decimal declared width, accepts optional s/S, dispatches b/o/d/h case-insensitively, and reports only when FUN_180576130 returns 1. The helper preserves binary source digit width (including leading zero and X/Z/? digits) while nonbinary numeric radices trim zero high bits. Product integrates unsigned and signed numeric b/o/d/h overflow plus binary unknown-digit encoded-width overflow in bounded active contexts.",
+      "predicate": "Native FUN_180575950 parses the decimal declared width, accepts optional s/S, dispatches b/o/d/h case-insensitively, and reports only when FUN_180576130 returns 1. The helper preserves binary source digit width (including leading zero and X/Z/? digits) while nonbinary numeric radices trim zero high bits. Product integrates unsigned and signed numeric b/o/d/h overflow plus binary unknown-digit encoded-width overflow in bounded active contexts. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_9f30a29ac9f78b6f6ab31cfacc2edfedea35cb2e51608e226d42844841b762e5",
         "docs/evidence/native_literal_width_8_6_findings.md#fun_180575950-主执行入口",
-        "docs/evidence/native_literal_width_8_6_findings.md#fun_180576130-位宽判断"
+        "docs/evidence/native_literal_width_8_6_findings.md#fun_180576130-位宽判断",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/verilog_sized_literal.h + src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.8.6.html",
         "sha256": "d4dc147fc83d7b18a6a27a83983778ecd2644bc9e87d45ba7e79451669e4bdc2"
@@ -7016,7 +7106,8 @@
           "matched": true
         }
       ],
-      "limitations": "Decompiler types for nonbinary X/Z/? special values and sign-extension internals remain ambiguous. Native constant-node production, complete source contexts, unary-minus lowering, extreme widths and diagnostic multiplicity remain unrecovered. Unsupported forms remain ManualReviewRequired; no full native equivalence is claimed."
+      "limitations": "Decompiler types for nonbinary X/Z/? special values and sign-extension internals remain ambiguous. Native constant-node production, complete source contexts, unary-minus lowering, extreme widths and diagnostic multiplicity remain unrecovered. Unsupported forms remain ManualReviewRequired; no full native equivalence is claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-9-7",
@@ -7295,18 +7386,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native FUN_18057a7b0 parses each collected constant text with decimal strtol and emits one diagnostic when the suffix is empty, the parsed width is zero, or the remaining suffix contains none of bodhBODH. FUN_18057afa0 stops at AST_RANGE/MULTIRANGE/IDENTIFIER, admits nonempty AST_CONSTANT nodes with byte +0xa6 clear, and has special AST_CONCAT and AST_FOR/GENFOR traversal; FUN_180132830 is only vector append. Product checks conditionally preprocessed constants across defaults, assignments, conditions, call arguments, case labels, repeat and for condition/body while excluding the structurally omitted contexts.",
+      "predicate": "Native FUN_18057a7b0 parses each collected constant text with decimal strtol and emits one diagnostic when the suffix is empty, the parsed width is zero, or the remaining suffix contains none of bodhBODH. FUN_18057afa0 stops at AST_RANGE/MULTIRANGE/IDENTIFIER, admits nonempty AST_CONSTANT nodes with byte +0xa6 clear, and has special AST_CONCAT and AST_FOR/GENFOR traversal; FUN_180132830 is only vector append. Product checks conditionally preprocessed constants across defaults, assignments, conditions, call arguments, case labels, repeat and for condition/body while excluding the structurally omitted contexts. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_221f2aa099ba55fb91ffd978e478d153fc136a4425219ec7c416d0059e9e31ee",
         "docs/evidence/native_literal_base_width_8_9_findings.md#fun_18057a7b0",
         "docs/evidence/native_literal_base_width_8_9_findings.md#fun_18057afa0",
-        "docs/evidence/native_literal_base_width_8_9_findings.md#fun_180132830"
+        "docs/evidence/native_literal_base_width_8_9_findings.md#fun_180132830",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/verilog_sized_literal.h + src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.8.9.html",
         "sha256": "6bfd1bbd42b1eca2ab6ede18cbcc24f069faf5ae4e216a82bee5bf220e45281a"
@@ -7323,7 +7426,8 @@
           "matched": true
         }
       ],
-      "limitations": "Byte +0xa6 meaning, skipped AST_CONCAT child semantics, upstream root set, complete AST/frontend transformation and malformed literal retention remain unresolved. Product source-token structure is a bounded counterpart, not full native equivalence; invalid/real literals stay under syntax or manual review and no alarm remains ManualReviewRequired."
+      "limitations": "Byte +0xa6 meaning, skipped AST_CONCAT child semantics, upstream root set, complete AST/frontend transformation and malformed literal retention remain unresolved. Product source-token structure is a bounded counterpart, not full native equivalence; invalid/real literals stay under syntax or manual review and no alarm remains ManualReviewRequired. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-10-1",
@@ -7894,17 +7998,28 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 1 admits AST_MODULE(2). Its run searches the generated assignment model for exact attribute is_override_assign; the producer emits that attribute after process and bit-level assignment lowering. The run reports Warning for each stored override record. Product applies configured conditional preprocessing before a conservative source-level must-write path adapter: an exact scalar or fixed numeric bit target assigned after a prior definite write on the same control path is reported; complete if/else paths merge by intersection.",
+      "predicate": "Native slot 1 admits AST_MODULE(2). Its run searches the generated assignment model for exact attribute is_override_assign; the producer emits that attribute after process and bit-level assignment lowering. The run reports Warning for each stored override record. Product applies configured conditional preprocessing before a conservative source-level must-write path adapter: an exact scalar or fixed numeric bit target assigned after a prior definite write on the same control path is reported; complete if/else paths merge by intersection. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_aaa493aac258e6c8e9f4d04fcd2ebeb575f37e5d55e363a21c32a358a3f3965b",
         "ev_082bb18f097147f33d9c4ea8bfbc4fd286a2532293060392b59ec6f1102d1292",
-        "ev_245deea633a8fe6d7385d7d67223ce5a36e4d0fe99017b1b482795e0f8a662ad"
+        "ev_245deea633a8fe6d7385d7d67223ce5a36e4d0fe99017b1b482795e0f8a662ad",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/verilog_override_assignment.h + src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.1.5.html",
         "sha256": "5b8ec3d3b3a24a0d07614165399c689e4737f38aea030be9a4af83f138aeda3a",
@@ -7923,7 +8038,8 @@
           "matched": true
         }
       ],
-      "limitations": "Native process/bit lowering, is_override_assign producer details, overlapping part-selects, dynamic indices, loops/cases, functions/tasks, complete macro/include expansion and diagnostic multiplicity are not recovered. Product only reports definite same-target overrides within bounded begin/end and if/else source forms; preprocessing failures are not guessed and no alarm remains ManualReviewRequired."
+      "limitations": "Native process/bit lowering, is_override_assign producer details, overlapping part-selects, dynamic indices, loops/cases, functions/tasks, complete macro/include expansion and diagnostic multiplicity are not recovered. Product only reports definite same-target overrides within bounded begin/end and if/else source forms; preprocessing failures are not guessed and no alarm remains ManualReviewRequired. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-10-6",
@@ -8353,19 +8469,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 2 calls FUN_1804e66e0, which returns true exactly for AST_ALWAYS(0x52) roots having no immediate AST_POSEDGE/AST_NEGEDGE(0x65/0x66) child; empty roots and AST_EDGE(0x67) pass. Slot 2 separately admits AST_TASK/FUNCTION(3/4). Slot 0 indexes those definitions by name, collects direct AST_FCALL/TCALL(0x1c/0x4c) descendants of each admitted always, resolves and scans each called definition once, and does not rediscover calls inside those definitions. Embedded callback 0x1805813e0 admits a nonempty AST_CASE(0x57) only when byte +0x183 equals one. The run reports each gathered source-if node when none of its direct AST_COND(0x58) children starts with AST_DEFAULT(0x5b). Product implements the recovered edge admission plus same-file, one-level task/function expansion.",
+      "predicate": "Native slot 2 calls FUN_1804e66e0, which returns true exactly for AST_ALWAYS(0x52) roots having no immediate AST_POSEDGE/AST_NEGEDGE(0x65/0x66) child; empty roots and AST_EDGE(0x67) pass. Slot 2 separately admits AST_TASK/FUNCTION(3/4). Slot 0 indexes those definitions by name, collects direct AST_FCALL/TCALL(0x1c/0x4c) descendants of each admitted always, resolves and scans each called definition once, and does not rediscover calls inside those definitions. Embedded callback 0x1805813e0 admits a nonempty AST_CASE(0x57) only when byte +0x183 equals one. The run reports each gathered source-if node when none of its direct AST_COND(0x58) children starts with AST_DEFAULT(0x5b). Product implements the recovered edge admission plus same-file, one-level task/function expansion. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_bb7fc67da6a764411eeddbfe03fc0357342ce0db1d93094802847cb0a8f8e33e",
         "ev_e2b67ac7b02f48f4b34bc3782eb523f6980bd6e8ef31a443ab6aeb9eb6a5fbcb",
         "ev_512c915b90a165536016fafbb5a5ded6cfba13c0084ad97b3576b7906ee5547b",
         "docs/evidence/native_helper_1804e66e0_disassembly.txt",
-        "docs/evidence/native_verilog_comb_if_else_9_2_11_findings.md#已观察的原生判据"
+        "docs/evidence/native_verilog_comb_if_else_9_2_11_findings.md#已观察的原生判据",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.2.11.html",
         "sha256": "0245507b83e1e831b733bf56254f20d0c4861e0b988291aa2abdf3d7afd93652"
@@ -8382,7 +8509,8 @@
           "matched": true
         }
       ],
-      "limitations": "The formal name and propagation semantics of byte +0x183, complex event-expression lowering, cross-file or scope-qualified definitions, name shadowing, recursive/indirect calls, macro/generated locations and native malformed-source multiplicity remain unresolved. Product covers edge-free always variants, named event controls and directly called same-file task/function definitions in conditionally preprocessed source only; preprocessing issues suppress this detector. No alarm remains ManualReviewRequired and no full native equivalence is claimed."
+      "limitations": "The formal name and propagation semantics of byte +0x183, complex event-expression lowering, cross-file or scope-qualified definitions, name shadowing, recursive/indirect calls, macro/generated locations and native malformed-source multiplicity remain unresolved. Product covers edge-free always variants, named event controls and directly called same-file task/function definitions in conditionally preprocessed source only; preprocessing issues suppress this detector. No alarm remains ManualReviewRequired and no full native equivalence is claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-11-2",
@@ -8432,18 +8560,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Constructor FUN_180023c20 registers GJB10157_VLOG.9.2.2 and vtable 0x180ef4cd8. Selector FUN_180581b90 and consumer FUN_180581600 both require AST_CASE(0x57), byte +0x183 equal to zero, a nonempty direct-child vector and first-child AST_CONSTANT(0x10) or AST_REALVALUE(0x11). Consumer emits one Warning from the CASE path/line per matching CASE and does not inspect labels or bodies. Product requires a complete case/casex/casez after configured conditional preprocessing, preserves the mandatory-profile Error severity, resolves bounded parameter/localparam constants, and leaves unresolved folding paths review-required.",
+      "predicate": "Constructor FUN_180023c20 registers GJB10157_VLOG.9.2.2 and vtable 0x180ef4cd8. Selector FUN_180581b90 and consumer FUN_180581600 both require AST_CASE(0x57), byte +0x183 equal to zero, a nonempty direct-child vector and first-child AST_CONSTANT(0x10) or AST_REALVALUE(0x11). Consumer emits one Warning from the CASE path/line per matching CASE and does not inspect labels or bodies. Product requires a complete case/casex/casez after configured conditional preprocessing, preserves the mandatory-profile Error severity, resolves bounded parameter/localparam constants, and leaves unresolved folding paths review-required. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_3a2e24112630365fcae32ee1e22794a35ebca760e7d8249ca16fa8cc55f319b2",
         "ev_44605762b3ee28c676fe36bdd88c1033c264dbb8e8df2e3f5fe244f753394578",
         "docs/evidence/native_verilog_constant_case_selector_9_2_2_core.txt",
-        "docs/evidence/native_verilog_constant_case_selector_9_2_2_findings.md#已观察事实"
+        "docs/evidence/native_verilog_constant_case_selector_9_2_2_findings.md#已观察事实",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/verilog_constant_expression_tests.cpp",
+      "additionalTests": [
+        "tests/verilog_constant_expression_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.2.2.html",
         "sha256": "e3c1cdbaf76b25ff1348d93678450ba89fa858f262a5f6e65d021701025a4b2c"
@@ -8460,7 +8600,8 @@
           "matched": true
         }
       ],
-      "limitations": "The exact native pass order relative to simplification and constant folding, the formal name and every producer of +0x183, parameter overrides, packages/classes, constant functions, complete macro/include provenance, generated/malformed nodes, exact columns and traversal ordering remain unresolved. Unknown forms and no-alarm results remain ManualReviewRequired; full native equivalence is not claimed."
+      "limitations": "The exact native pass order relative to simplification and constant folding, the formal name and every producer of +0x183, parameter overrides, packages/classes, constant functions, complete macro/include provenance, generated/malformed nodes, exact columns and traversal ordering remain unresolved. Unknown forms and no-alarm results remain ManualReviewRequired; full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-11-3",
@@ -8624,17 +8765,28 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 0 admits AST_CASE(0x57) with more than one child, skips cases containing AST_CONDX/Z(0x59/0x5a), and searches the case selector subtree for AST_CONSTANT(0x10). It scans each constant encoded value for byte 0x03 or 0x02 and emits a Warning when found. Packaged examples identify these as X/Z-valued source if or case control expressions. After configured conditional preprocessing, the product checks lexical X/Z literals in active source if and ordinary case conditions and excludes casex/casez.",
+      "predicate": "Native slot 0 admits AST_CASE(0x57) with more than one child, skips cases containing AST_CONDX/Z(0x59/0x5a), and searches the case selector subtree for AST_CONSTANT(0x10). It scans each constant encoded value for byte 0x03 or 0x02 and emits a Warning when found. Packaged examples identify these as X/Z-valued source if or case control expressions. After configured conditional preprocessing, the product checks lexical X/Z literals in active source if and ordinary case conditions and excludes casex/casez. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_4a20a076c4f9078f61bbc0534bfbea9293c29c92b085f8633a6ce8fa77c39631",
         "ev_9533e82fa089a8346a022bb518139a5b0c6a71f674bc6ad31fe2bda35b38c8ce",
-        "ev_512c915b90a165536016fafbb5a5ded6cfba13c0084ad97b3576b7906ee5547b"
+        "ev_512c915b90a165536016fafbb5a5ded6cfba13c0084ad97b3576b7906ee5547b",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.2.4.html",
         "sha256": "5e97a160669a28cd7bad5afb930f249b603ec632009a695c7c5328a65f92291d"
@@ -8651,7 +8803,8 @@
           "matched": true
         }
       ],
-      "limitations": "The mapping of encoded bytes 0x02/0x03 to X versus Z, source if lowering to AST_CASE, constant folding, complete macro/include expansion, unknown values propagated through identifiers and exact diagnostic multiplicity are not fully recovered. Preprocessing failures are not guessed. Product recognizes direct lexical literals only; no alarm remains ManualReviewRequired."
+      "limitations": "The mapping of encoded bytes 0x02/0x03 to X versus Z, source if lowering to AST_CASE, constant folding, complete macro/include expansion, unknown values propagated through identifiers and exact diagnostic multiplicity are not fully recovered. Preprocessing failures are not guessed. Product recognizes direct lexical literals only; no alarm remains ManualReviewRequired. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-11-5",
@@ -8701,18 +8854,29 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 2 admits only AST_ALWAYS(0x52). The run examines each immediate AST_POSEDGE/AST_NEGEDGE/AST_EDGE(0x65..0x67) child and recursively gathers AST_BIT_OR/AST_LOGIC_OR(0x26/0x46) below that event. Any nonempty gather sets one per-always violation; OR operators in the process body and event separators are outside the predicate. Product checks configured-conditionally-active explicit always @(...) and always_ff @(...) event expressions for lexical | or || and reports once per always.",
+      "predicate": "Native slot 2 admits only AST_ALWAYS(0x52). The run examines each immediate AST_POSEDGE/AST_NEGEDGE/AST_EDGE(0x65..0x67) child and recursively gathers AST_BIT_OR/AST_LOGIC_OR(0x26/0x46) below that event. Any nonempty gather sets one per-always violation; OR operators in the process body and event separators are outside the predicate. Product checks configured-conditionally-active explicit always @(...) and always_ff @(...) event expressions for lexical | or || and reports once per always. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_2a16e02acb25139a18a51d208245698c12f17a782f0668b01b45b260614ed9bc",
         "ev_165fc19c9ef8d627b96bd5d6a92697bc84caaaae45cfcbaa1c0f8d3e2d47a00e",
         "ev_512c915b90a165536016fafbb5a5ded6cfba13c0084ad97b3576b7906ee5547b",
-        "docs/evidence/native_verilog_sensitivity_or_9_2_5_findings.md#已观察的原生判据"
+        "docs/evidence/native_verilog_sensitivity_or_9_2_5_findings.md#已观察的原生判据",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.2.5.html",
         "sha256": "d554238693ebd6e7ffc84e480620e41a3ef22fb321af58aae9553ea7855c4f61",
@@ -8731,7 +8895,8 @@
           "matched": true
         }
       ],
-      "limitations": "The exact embedded frontend revision, macro/include and attribute transformations, malformed-source recovery, generated locations and native message text remain unresolved. Product handles explicit parenthesized always/always_ff event controls in conditionally preprocessed source; preprocessing failures are not guessed, no alarm remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "The exact embedded frontend revision, macro/include and attribute transformations, malformed-source recovery, generated locations and native message text remain unresolved. Product handles explicit parenthesized always/always_ff event controls in conditionally preprocessed source; preprocessing failures are not guessed, no alarm remains ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-11-6",
@@ -8781,18 +8946,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Constructor FUN_180023e60 registers GJB10157_VLOG.9.2.6 and vtable 0x180ef51c8. Selector FUN_180716130 admits only nonempty AST_CASE(0x57) nodes with byte +0x183 equal to zero. Consumer FUN_180583ca0 visits each direct AST_COND/CONDX/CONDZ(0x58..0x5a), reads only its first child, and emits one Warning from that branch node when the child exists and is not AST_CONSTANT(0x10), AST_REALVALUE(0x11), AST_BLOCK(0x54) or AST_DEFAULT(0x5b). It continues across branches but never checks a second comma-separated choice for the same branch. Product mirrors the proven first-choice boundary and reports only proven runtime dependencies after configured conditional preprocessing.",
+      "predicate": "Constructor FUN_180023e60 registers GJB10157_VLOG.9.2.6 and vtable 0x180ef51c8. Selector FUN_180716130 admits only nonempty AST_CASE(0x57) nodes with byte +0x183 equal to zero. Consumer FUN_180583ca0 visits each direct AST_COND/CONDX/CONDZ(0x58..0x5a), reads only its first child, and emits one Warning from that branch node when the child exists and is not AST_CONSTANT(0x10), AST_REALVALUE(0x11), AST_BLOCK(0x54) or AST_DEFAULT(0x5b). It continues across branches but never checks a second comma-separated choice for the same branch. Product mirrors the proven first-choice boundary and reports only proven runtime dependencies after configured conditional preprocessing. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_95102f809deb39475a14e001a1aa069a17fbeafdfff5d1337a06af1641c9cb40",
         "ev_e69cc1c5a34d9cccdde7754f61613b89544679ed77ae679a1ee94a84b9dff82c",
         "docs/evidence/native_verilog_case_label_9_2_6_core.txt",
-        "docs/evidence/native_verilog_case_label_9_2_6_findings.md#已观察的原生判据"
+        "docs/evidence/native_verilog_case_label_9_2_6_findings.md#已观察的原生判据",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/verilog_case_labels_tests.cpp",
+      "additionalTests": [
+        "tests/verilog_case_labels_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.2.6.html",
         "sha256": "b3e85c4c1d31fa000d3f1ab2a80637506219b9ff92113369821b39533f6cad56",
@@ -8811,7 +8988,8 @@
           "matched": true
         }
       ],
-      "limitations": "The native collection phase relative to simplification/constant folding, the formal name and every producer of +0x183, complete macro/include provenance, package/class resolution, generated/malformed nodes, exact columns and traversal ordering remain unresolved. Product ignores later comma choices exactly as the consumer does, but limits positive findings to proven runtime first choices; unknown forms and no-alarm results remain ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "The native collection phase relative to simplification/constant folding, the formal name and every producer of +0x183, complete macro/include provenance, package/class resolution, generated/malformed nodes, exact columns and traversal ordering remain unresolved. Product ignores later comma choices exactly as the consumer does, but limits positive findings to proven runtime first choices; unknown forms and no-alarm results remain ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "A-11-1",
@@ -9007,18 +9185,29 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Constructor FUN_180024010 registers GJB10157_VLOG.9.2.8 and vtable 0x180ef5458. Selector FUN_180716130 admits only nonempty AST_CASE(0x57) nodes with byte +0x183 equal to zero, excluding the observed IF-lowered CASE path. Consumer FUN_1805843e0 scans direct children, emits one Warning from the CASE source path/line on the first AST_CONDX/AST_CONDZ(0x59/0x5a), and breaks, so each case reports at most once and an empty case reports none. Product mirrors the complete, nonempty casex/casez source subset after configured conditional preprocessing.",
+      "predicate": "Constructor FUN_180024010 registers GJB10157_VLOG.9.2.8 and vtable 0x180ef5458. Selector FUN_180716130 admits only nonempty AST_CASE(0x57) nodes with byte +0x183 equal to zero, excluding the observed IF-lowered CASE path. Consumer FUN_1805843e0 scans direct children, emits one Warning from the CASE source path/line on the first AST_CONDX/AST_CONDZ(0x59/0x5a), and breaks, so each case reports at most once and an empty case reports none. Product mirrors the complete, nonempty casex/casez source subset after configured conditional preprocessing. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_e69cc1c5a34d9cccdde7754f61613b89544679ed77ae679a1ee94a84b9dff82c",
         "ev_2c9c9500de0b6eca5b748eacdd460955c0a708d6bd9cad899b1caa0ba51ca58d",
         "docs/evidence/native_verilog_wildcard_case_9_2_8_core.txt",
-        "docs/evidence/native_verilog_wildcard_case_9_2_8_findings.md#已观察事实"
+        "docs/evidence/native_verilog_wildcard_case_9_2_8_findings.md#已观察事实",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.2.8.html",
         "sha256": "7dbdd3965ba823beaca17ffd4635675acd3d89d2c4d9a69fce76146c98b3fa67"
@@ -9035,7 +9224,8 @@
           "matched": true
         }
       ],
-      "limitations": "The formal name and every producer of byte +0x183, the proprietary Yosys revision, complete macro/include provenance, malformed recovery, generated/simplified AST ownership, exact column and native traversal ordering remain unresolved. Product skips empty/incomplete cases and preprocessing failures, keeps no-alarm results ManualReviewRequired and does not claim full native equivalence."
+      "limitations": "The formal name and every producer of byte +0x183, the proprietary Yosys revision, complete macro/include provenance, malformed recovery, generated/simplified AST ownership, exact column and native traversal ordering remain unresolved. Product skips empty/incomplete cases and preprocessing failures, keeps no-alarm results ManualReviewRequired and does not claim full native equivalence. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "A-11-3",
@@ -9085,19 +9275,31 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Constructor FUN_1800240a0 registers GJB10157_VLOG.9.2.9 and vtable 0x180ef5568. Root selector FUN_1807238a0 admits AST_MODULE(2). Collector FUN_1805853a0 recursively admits AST_CASE(0x57) only when its line differs from the module line and its first child is AST_IDENTIFIER(0x13). Consumer FUN_1805849d0 processes direct AST_COND/CONDX/CONDZ(0x58..0x5a) branches whose first child is AST_DEFAULT(0x5b), recursively gathers AST_ASSIGN_EQ/LE(0x55/0x56) below the second branch child, requires exactly two assignment children, skips a first-child string containing $, and emits one Warning per assignment containing any AST_CONSTANT byte 0x02 in the complete assignment subtree. Product mirrors the complete, direct-default, identifier-selector and per-assignment boundaries after configured conditional preprocessing.",
+      "predicate": "Constructor FUN_1800240a0 registers GJB10157_VLOG.9.2.9 and vtable 0x180ef5568. Root selector FUN_1807238a0 admits AST_MODULE(2). Collector FUN_1805853a0 recursively admits AST_CASE(0x57) only when its line differs from the module line and its first child is AST_IDENTIFIER(0x13). Consumer FUN_1805849d0 processes direct AST_COND/CONDX/CONDZ(0x58..0x5a) branches whose first child is AST_DEFAULT(0x5b), recursively gathers AST_ASSIGN_EQ/LE(0x55/0x56) below the second branch child, requires exactly two assignment children, skips a first-child string containing $, and emits one Warning per assignment containing any AST_CONSTANT byte 0x02 in the complete assignment subtree. Product mirrors the complete, direct-default, identifier-selector and per-assignment boundaries after configured conditional preprocessing. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_8874f9a800dc5a78dd52b5e1ca936091c78aa6f519187a241c03fd329b381181",
         "ev_b9a9f627c79ce2dee1a57669f56d84139fe5549d6cd3427a32c322f5dba8f4d2",
         "ev_64f1059ebe9591553a1ca8ce04e68a11ec13f174085f30430d2355624bf9696d",
         "docs/evidence/native_verilog_default_x_9_2_9_core.txt",
-        "docs/evidence/native_verilog_default_x_9_2_9_findings.md#已观察事实"
+        "docs/evidence/native_verilog_default_x_9_2_9_findings.md#已观察事实",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/default_assignment_unknown_tests.cpp",
+      "additionalTests": [
+        "tests/default_assignment_unknown_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.2.9.html",
         "sha256": "007d5cd1d433c2ba2d746dd8293982618324be238a3d85fcc96a690d6ff3ee2e"
@@ -9114,7 +9316,8 @@
           "matched": true
         }
       ],
-      "limitations": "The proprietary frontend simplification/constant-folding order, purpose of the module-line exclusion, parameter and constant-function folding, complete macro/include provenance, generated/malformed AST ownership, exact columns, waiver behavior and global traversal order remain unresolved. Unsupported selector/assignment grammar, preprocessing failures and no-alarm results remain ManualReviewRequired; full native equivalence is not claimed."
+      "limitations": "The proprietary frontend simplification/constant-folding order, purpose of the module-line exclusion, parameter and constant-function folding, complete macro/include provenance, generated/malformed AST ownership, exact columns, waiver behavior and global traversal order remain unresolved. Unsupported selector/assignment grammar, preprocessing failures and no-alarm results remain ManualReviewRequired; full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-12-1",
@@ -9164,17 +9367,28 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native consumer FUN_1805856b0 compares the source-name strings obtained from the first and third loop children and separately emits one Warning for retained exact is_initVal_const and is_loop_condition_const records. The recovered producer in frontend FUN_180914500 admits AST_FOR(0x5c)/AST_GENFOR(0x60), requires first and third children AST_ASSIGN_EQ(0x55), requires procedural AST_WIRE(6) or generate AST_GENVAR(0x5f) bindings and exact +0x1d0 bound-object pointer identity. It clones and repeatedly simplifies the initializer RHS and stores is_initVal_const exactly when the result is not AST_CONSTANT(0x10); it performs the same iterative simplification on the condition after current counter substitution and stores is_loop_condition_const when that result is not AST_CONSTANT. Product reports declaration-proved runtime dependencies, excludes the substituted counter while retaining whole-expression system-function context, and compares explicit first/third assignment target declarations including selected LHS and inline integer/genvar forms.",
+      "predicate": "Native consumer FUN_1805856b0 compares the source-name strings obtained from the first and third loop children and separately emits one Warning for retained exact is_initVal_const and is_loop_condition_const records. The recovered producer in frontend FUN_180914500 admits AST_FOR(0x5c)/AST_GENFOR(0x60), requires first and third children AST_ASSIGN_EQ(0x55), requires procedural AST_WIRE(6) or generate AST_GENVAR(0x5f) bindings and exact +0x1d0 bound-object pointer identity. It clones and repeatedly simplifies the initializer RHS and stores is_initVal_const exactly when the result is not AST_CONSTANT(0x10); it performs the same iterative simplification on the condition after current counter substitution and stores is_loop_condition_const when that result is not AST_CONSTANT. Product reports declaration-proved runtime dependencies, excludes the substituted counter while retaining whole-expression system-function context, and compares explicit first/third assignment target declarations including selected LHS and inline integer/genvar forms. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_7224de6505683c4c1fe46103380cea52bc9484884173055f73aa4f9335d92dee",
         "reverse-tools/evidence/r12_1_for_constant_attributes.txt#sha256=3fa8e1135ca6c32ea0130b8b0bdb4a0477b0f52f4d7b7e506e031629353ab35a",
-        "docs/evidence/native_verilog_for_header_9_3_1_findings.md"
+        "docs/evidence/native_verilog_for_header_9_3_1_findings.md",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.3.1.html",
         "sha256": "9baab7a149dbf638b7e1b9a0e5c61fe3646be02c8271018487429d7954db8b36"
@@ -9191,7 +9405,8 @@
           "matched": true
         }
       ],
-      "limitations": "Complete Yosys constant folding, parameter instance overrides, expression/function-like macros, constant functions, casts, packages/hierarchical bindings, malformed-source recovery, implicit increments, the relationship between frontend fatal paths and later rule execution, generated locations and global diagnostic order/multiplicity remain unresolved. Product only reports proved runtime dependencies or explicit resolved target mismatch; unsupported/unresolved forms and every no-alarm result remain ManualReviewRequired, and full native equivalence is not claimed."
+      "limitations": "Complete Yosys constant folding, parameter instance overrides, expression/function-like macros, constant functions, casts, packages/hierarchical bindings, malformed-source recovery, implicit increments, the relationship between frontend fatal paths and later rule execution, generated locations and global diagnostic order/multiplicity remain unresolved. Product only reports proved runtime dependencies or explicit resolved target mismatch; unsupported/unresolved forms and every no-alarm result remain ManualReviewRequired, and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-12-2",
@@ -9241,18 +9456,29 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 0 admits AST_FOR(0x5c) with four children and an AST_BLOCK(0x54) body, searches body AST_CASE(0x57) nodes for AST_ADD/SUB/MUL/DIV/MOD/POW(0x3c,0x3d,0x3e,0x3f,0x40,0x42), and inserts every descendant AST_IDENTIFIER(0x13) into an ordered set keyed by AST-node pointer. It excludes names equal to the loop counter or stored module parameter/localparam names, then reports each remaining identifier occurrence at that identifier's source location. Product recursively classifies bounded source expressions, deduplicates by identifier token occurrence, excludes the resolved counter/parameter bindings, and retains conditionally preprocessed source.",
+      "predicate": "Native slot 0 admits AST_FOR(0x5c) with four children and an AST_BLOCK(0x54) body, searches body AST_CASE(0x57) nodes for AST_ADD/SUB/MUL/DIV/MOD/POW(0x3c,0x3d,0x3e,0x3f,0x40,0x42), and inserts every descendant AST_IDENTIFIER(0x13) into an ordered set keyed by AST-node pointer. It excludes names equal to the loop counter or stored module parameter/localparam names, then reports each remaining identifier occurrence at that identifier's source location. Product recursively classifies bounded source expressions, deduplicates by identifier token occurrence, excludes the resolved counter/parameter bindings, and retains conditionally preprocessed source. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_f2d4ff2f81f3ca6bb409fa6cff035938526ab406ed22aac5eff28d013db70179",
         "ev_512c915b90a165536016fafbb5a5ded6cfba13c0084ad97b3576b7906ee5547b",
         "reverse-tools/evidence/r12_2_for_body_runtime_arithmetic.txt#sha256=1b3a71a8621b5f8a0a6d13180ee71b121aabae5a7a0c48deb26f92b6c844df53",
-        "docs/evidence/native_verilog_for_body_arithmetic_9_3_2_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_for_body_arithmetic_9_3_2_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.3.2.html",
         "sha256": "ab945f9ef0d238a47284a2f4b7d04356311ff5b975eb9d2825ad3155767f7424"
@@ -9279,7 +9505,8 @@
           "matched": true
         }
       ],
-      "limitations": "Exact frontend AST_CASE lowering, macro-expanded node identity, package/hierarchical binding, function/task calls, malformed-source recovery, generated locations, global diagnostic order and interaction with other passes remain unresolved. Product supports nested arithmetic, multiple runtime operands, indexed operands, conditions, inline counters and nested-loop bodies, but conservatively requires declaration-resolved runtime identifiers; every no-alarm result remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "Exact frontend AST_CASE lowering, macro-expanded node identity, package/hierarchical binding, function/task calls, malformed-source recovery, generated locations, global diagnostic order and interaction with other passes remain unresolved. Product supports nested arithmetic, multiple runtime operands, indexed operands, conditions, inline counters and nested-loop bodies, but conservatively requires declaration-resolved runtime identifiers; every no-alarm result remains ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-12-3",
@@ -9329,17 +9556,28 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native FUN_1805874a0 requires exactly one AST_MODULE(2) root, recursively gathers AST_ALWAYS(0x52), and builds a name set from every AST_POSEDGE/NEGEDGE(0x65/0x66) with exactly one AST_IDENTIFIER(0x13) child. It inspects direct AST_FOR(0x5c) children of the process block and direct AST_CASE(0x57) children of each loop block, allowing one first-child AST_BLOCK unwrap at both levels. A CASE matches a bare or one-AST_LOGIC_NOT-wrapped identifier under direct AST_REDUCE_BOOL(0x2d) against any event name. FUN_180560070 then requires AST_DEFAULT(0x5b), recursively following same-line nested CASE lowering for else-if chains. No branch target/value or clock-versus-reset role is tested. Product implements those source-proved structural and completeness gates.",
+      "predicate": "Native FUN_1805874a0 requires exactly one AST_MODULE(2) root, recursively gathers AST_ALWAYS(0x52), and builds a name set from every AST_POSEDGE/NEGEDGE(0x65/0x66) with exactly one AST_IDENTIFIER(0x13) child. It inspects direct AST_FOR(0x5c) children of the process block and direct AST_CASE(0x57) children of each loop block, allowing one first-child AST_BLOCK unwrap at both levels. A CASE matches a bare or one-AST_LOGIC_NOT-wrapped identifier under direct AST_REDUCE_BOOL(0x2d) against any event name. FUN_180560070 then requires AST_DEFAULT(0x5b), recursively following same-line nested CASE lowering for else-if chains. No branch target/value or clock-versus-reset role is tested. Product implements those source-proved structural and completeness gates. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_8f101f9b2d643f53865518245673a2851837d98e45fab8793e73277b4505e60a",
         "reverse-tools/evidence/r12_3_for_reset_logic.txt#sha256=ccceaebac0503dbca1fade07f6377316e21d4a22f264d51d9995e109aae927b9",
-        "docs/evidence/native_verilog_reset_inside_for_9_3_3_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_reset_inside_for_9_3_3_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.3.3.html",
         "sha256": "c4142ee7e768130d46d65cebe2713002216e4b9aed50bf20ea598c6a6c4961e9"
@@ -9356,7 +9594,8 @@
           "matched": true
         }
       ],
-      "limitations": "Complete Yosys AST_BLOCK/AST_CASE lowering, selected or escaped identifier normalization, direct-child relationships after macros/generate, malformed-source recovery, generated locations, global diagnostic order and interaction with other passes remain unresolved. Product covers the observed single-root, direct FOR/IF, event-name and complete-default subset; every no-alarm result remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "Complete Yosys AST_BLOCK/AST_CASE lowering, selected or escaped identifier normalization, direct-child relationships after macros/generate, malformed-source recovery, generated locations, global diagnostic order and interaction with other passes remain unresolved. Product covers the observed single-root, direct FOR/IF, event-name and complete-default subset; every no-alarm result remains ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-12-4",
@@ -9438,17 +9677,28 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Native slot 0 FUN_1806ed640 reports a stored loop record whose exact attribute is is_count_zero. The string has one producer reference at 0x18091b7d0 inside frontend FUN_180914500: for AST_FOR(0x5c), it clones the condition, prepares width/sign state with FUN_1808f4650 and repeatedly simplifies the clone. If the resulting AST_CONSTANT integer field +0xbc equals zero while the loop iteration counter is still the initial value one, it appends is_count_zero using the original FOR path and line, then exits before body expansion. Thus the predicate is a false first frontend-constant-folded FOR condition and applies beyond source decimal literals. Product evaluates the complete bounded first-test expression with sized/unsized integer literals, the initialized loop counter, source-ordered numeric parameter/localparam expressions and object-like numeric macros after configured conditional preprocessing. It supports safe unary, arithmetic, shift, relation, equality, bitwise and logical folding and fails closed on runtime dependencies, undefined arithmetic or overflow.",
+      "predicate": "Native slot 0 FUN_1806ed640 reports a stored loop record whose exact attribute is is_count_zero. The string has one producer reference at 0x18091b7d0 inside frontend FUN_180914500: for AST_FOR(0x5c), it clones the condition, prepares width/sign state with FUN_1808f4650 and repeatedly simplifies the clone. If the resulting AST_CONSTANT integer field +0xbc equals zero while the loop iteration counter is still the initial value one, it appends is_count_zero using the original FOR path and line, then exits before body expansion. Thus the predicate is a false first frontend-constant-folded FOR condition and applies beyond source decimal literals. Product evaluates the complete bounded first-test expression with sized/unsized integer literals, the initialized loop counter, source-ordered numeric parameter/localparam expressions and object-like numeric macros after configured conditional preprocessing. It supports safe unary, arithmetic, shift, relation, equality, bitwise and logical folding and fails closed on runtime dependencies, undefined arithmetic or overflow. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_e4e2ceb57f9c07a004df64df165d6990e0436f66847b89c973f3ef656e9d8565",
         "reverse-tools/evidence/r12_4_is_count_zero_producer.txt#sha256=58c6a1ca066ba8fc021dc82bae6ff1b0b3ec5051cde02d6c9458f03d1cfb5314",
-        "docs/evidence/native_verilog_zero_iteration_for_9_3_4_findings.md"
+        "docs/evidence/native_verilog_zero_iteration_for_9_3_4_findings.md",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": null,
+      "additionalTests": [
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.3.4.html",
         "sha256": "25e7da65f37320a427cedeeb07b407b872e797713deb298aa8919f2ddd2c11e7"
@@ -9465,7 +9715,8 @@
           "matched": true
         }
       ],
-      "limitations": "Exact Yosys arbitrary-width/four-state constant semantics, parameter instance-override timing, expression/function-like macros, power and ternary expressions, calls, casts, non-FOR loops, malformed recovery and global diagnostic order remain unknown. A preprocessing issue suppresses this detector to avoid claiming an uncertain location. Product reports only proven bounded first-test zeros; no alarm remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "Exact Yosys arbitrary-width/four-state constant semantics, parameter instance-override timing, expression/function-like macros, power and ternary expressions, calls, casts, non-FOR loops, malformed recovery and global diagnostic order remain unknown. A preprocessing issue suppresses this detector to avoid claiming an uncertain location. Product reports only proven bounded first-test zeros; no alarm remains ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-12-5",
@@ -9515,20 +9766,32 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; partial-integration",
-      "predicate": "Constructor FUN_180588ac0 installs vtable 0x180ef5d80. Selector FUN_18058a120 admits only AST_FUNCTION(4) nodes containing at least one descendant AST_FCALL(0x1c). Consumer FUN_180588f70 builds one case-sensitive exact-name candidate map at object+0x158 across its outer candidate-group loop; the key comparison reads only the function-name string and the map is not cleared between groups. Duplicate names overwrite the report-node pointer while calls gathered from every same-name candidate merge into the caller-name adjacency at +0x198. Callees absent from the global name map are ignored. It seeds FUN_18058a1e0 from each stored edge; the DFS records only closure back to the path first name and blocks reentry to any other active name. FUN_18058a970/FUN_180588740 use lexicographical set comparator FUN_180588900 on the active-name set, so rotations, repeated call sites, cross-module duplicate names and alternate paths with the same member-name set yield one record, while overlapping cycles with different member sets remain distinct. Reporting uses the overwritten first-path function source and exact GB18030 module/function path messages. Product mirrors the global name key and member-set grain after configured conditional preprocessing and retains official Error severity.",
+      "predicate": "Constructor FUN_180588ac0 installs vtable 0x180ef5d80. Selector FUN_18058a120 admits only AST_FUNCTION(4) nodes containing at least one descendant AST_FCALL(0x1c). Consumer FUN_180588f70 builds one case-sensitive exact-name candidate map at object+0x158 across its outer candidate-group loop; the key comparison reads only the function-name string and the map is not cleared between groups. Duplicate names overwrite the report-node pointer while calls gathered from every same-name candidate merge into the caller-name adjacency at +0x198. Callees absent from the global name map are ignored. It seeds FUN_18058a1e0 from each stored edge; the DFS records only closure back to the path first name and blocks reentry to any other active name. FUN_18058a970/FUN_180588740 use lexicographical set comparator FUN_180588900 on the active-name set, so rotations, repeated call sites, cross-module duplicate names and alternate paths with the same member-name set yield one record, while overlapping cycles with different member sets remain distinct. Reporting uses the overwritten first-path function source and exact GB18030 module/function path messages. Product mirrors the global name key and member-set grain after configured conditional preprocessing and retains official Error severity. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_e13dfc70635c3e47a0883fc2b46110f1803b213fe8676233046f6b00ef3aa40f",
         "ev_bb439465834fb0b8f08945cbaf0d4a18e1d519768494816ed04d3b6641d60df9",
         "ev_514f2733ff6dc76663e9353c6881576bb4fc7b96552160f85f89e84e9fc6075f",
         "reverse-tools/evidence/r12_5_function_recursion_core.txt#sha256=8e068ba7e6107c55a87bcc31ccd9df561666624d88fb0b42dd4880834e298c44",
         "reverse-tools/evidence/r12_5_function_recursion_strings.txt#sha256=267451a0faac764ec252b3ff4719eee7af5b54562ec4d89d806d26cdb9548396",
-        "docs/evidence/native_verilog_function_recursion_9_3_5_findings.md#已观察事实"
+        "docs/evidence/native_verilog_function_recursion_9_3_5_findings.md#已观察事实",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/function_recursion_tests.cpp",
+      "additionalTests": [
+        "tests/function_recursion_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.3.5.html",
         "sha256": "5cd4f08866589aeeac751d158f6a3715f84701b3584284eafa11d0c51e76e617",
@@ -9557,7 +9820,8 @@
           "matched": true
         }
       ],
-      "limitations": "Complete macro/include/generated ownership, package/class/hierarchical resolution, outer candidate-group sort order, the module text used when one retained cycle spans groups, possible repeated reporting of an older retained cycle in later groups, every duplicate-definition frontend shape, malformed recovery, exact columns, waivers and global traversal order remain unverified. The bounded source adapter implements the observed global name map and final duplicate-node overwrite while failing unsupported resolution closed; preprocessing failures and no-alarm results remain ManualReviewRequired. Full proprietary frontend equivalence is not claimed."
+      "limitations": "Complete macro/include/generated ownership, package/class/hierarchical resolution, outer candidate-group sort order, the module text used when one retained cycle spans groups, possible repeated reporting of an older retained cycle in later groups, every duplicate-definition frontend shape, malformed recovery, exact columns, waivers and global traversal order remain unverified. The bounded source adapter implements the observed global name map and final duplicate-node overwrite while failing unsupported resolution closed; preprocessing failures and no-alarm results remain ManualReviewRequired. Full proprietary frontend equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "A-12-1",
@@ -9607,20 +9871,32 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native run recursively collects every AST_IDENTIFIER below the first child of each nonempty AST_REPEAT. It compares each occurrence by exact case-sensitive length/memcmp against a same-group flat vector containing only AST_PARAMETER/AST_LOCALPARAM name strings and emits one Warning per missing identifier with the fixed message 避免在repeat语句表达式中使用变量. No lexical-scope or declared-runtime-object check exists in the consumer: a direct unknown identifier reports, while a runtime declaration shadowing any same-group parameter name remains exempt. After configured conditional preprocessing, the source adapter preserves per-identifier multiplicity and mirrors the flat owning-module name table.",
+      "predicate": "Native run recursively collects every AST_IDENTIFIER below the first child of each nonempty AST_REPEAT. It compares each occurrence by exact case-sensitive length/memcmp against a same-group flat vector containing only AST_PARAMETER/AST_LOCALPARAM name strings and emits one Warning per missing identifier with the fixed message 避免在repeat语句表达式中使用变量. No lexical-scope or declared-runtime-object check exists in the consumer: a direct unknown identifier reports, while a runtime declaration shadowing any same-group parameter name remains exempt. After configured conditional preprocessing, the source adapter preserves per-identifier multiplicity and mirrors the flat owning-module name table. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_cc1cc2326f3fb89f862a679ec1a028a505bd07da523173fd2d6fa1f2caa9d538",
         "ev_f42e94198ef2de79623d4e0f9d84f788367e30bc183e571e4317b2fa12167eed",
         "ev_7398860164b916f1a1ff78a8b9b3e77f29c6aae269cafe2d8bc7cc055e3350e4",
         "reverse-tools/evidence/a12_1/native_entry_functions.txt",
         "reverse-tools/evidence/a12_1/native_strings.txt",
-        "docs/evidence/native_verilog_repeat_count_9_3_6_findings.md"
+        "docs/evidence/native_verilog_repeat_count_9_3_6_findings.md",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/verilog_repeat_checks_tests.cpp",
+      "additionalTests": [
+        "tests/verilog_repeat_checks_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.3.6.html",
         "sha256": "0e77f05576da85d1f03d4bd8acce7f540e1da36afc417b31c3e7eb3cd59a1c63",
@@ -9649,7 +9925,8 @@
           "matched": true
         }
       ],
-      "limitations": "Vendor grouping-key construction, complete macro/include/generate expansion, frontend lowering for qualified names, calls and system queries, parameter overrides and malformed recovery remain unknown. Product uses the owning module as the bounded group approximation, reports direct names absent from its flat table, skips unresolved qualified/macro shapes, and keeps every no-alarm result review-required."
+      "limitations": "Vendor grouping-key construction, complete macro/include/generate expansion, frontend lowering for qualified names, calls and system queries, parameter overrides and malformed recovery remain unknown. Product uses the owning module as the bounded group approximation, reports direct names absent from its flat table, skips unresolved qualified/macro shapes, and keeps every no-alarm result review-required. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-13-1",
@@ -9699,20 +9976,32 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native slot 2 selects AST_TASK(3). Its run recursively collects AST_ALWAYS(0x52) descendants and reports each; separately gathers AST_ASSIGN_EQ/LE(0x55/56) and reports only nodes with +0x29b nonzero. Full-DLL writer recovery proves the sole explicit +0x29b producer is Bison rule 545, behavioral_stmt -> non_opt_delay behavioral_stmt. Embedded Bison rules 236 and 539..567 prove accepted task bodies cannot contain the disjoint always_stmt/always_cond/always_event family at rules 460..482; the AST_ALWAYS branch is defensive and unreachable for accepted task syntax. After configured conditional preprocessing, product reports every active task-body prefix # delay, including macro and parenthesized forms, while excluding the distinct intra-assignment delay productions.",
+      "predicate": "Native slot 2 selects AST_TASK(3). Its run recursively collects AST_ALWAYS(0x52) descendants and reports each; separately gathers AST_ASSIGN_EQ/LE(0x55/56) and reports only nodes with +0x29b nonzero. Full-DLL writer recovery proves the sole explicit +0x29b producer is Bison rule 545, behavioral_stmt -> non_opt_delay behavioral_stmt. Embedded Bison rules 236 and 539..567 prove accepted task bodies cannot contain the disjoint always_stmt/always_cond/always_event family at rules 460..482; the AST_ALWAYS branch is defensive and unreachable for accepted task syntax. After configured conditional preprocessing, product reports every active task-body prefix # delay, including macro and parenthesized forms, while excluding the distinct intra-assignment delay productions. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_9a12ca9f702b1999aa1ef7e39b23adad3bd6fa78676f156ac98d9b3bfc5fa0cb",
         "ev_35d0750cf26166e2c36c2588f3bfb112cbf55220f35db8e59eb9b9a0d80a66c0",
         "ev_64f1059ebe9591553a1ca8ce04e68a11ec13f174085f30430d2355624bf9696d",
         "ev_62d22d7ac1f9dc6363f30e31f5340934b7924d2974c825979617c9122689acf4",
         "reverse-tools/evidence/r13_1_ast_always_reachability.txt",
-        "docs/evidence/native_verilog_task_timing_9_4_1_findings.md"
+        "docs/evidence/native_verilog_task_timing_9_4_1_findings.md",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.4.1.html",
         "sha256": "f8b1b0c46f232cd2b7f36091f78ad64cf0b6928e3cf8f32c475e6fcc86b2115e",
@@ -9731,7 +10020,8 @@
           "matched": true
         }
       ],
-      "limitations": "Malformed-input recovery, include-file diagnostic ordering, indirect field copies and full proprietary frontend equivalence remain unresolved. Event controls, wait, illegal nested always and intra-assignment # delay are intentionally excluded because they are not reachable through the recovered predicate; parser rules 518/522 do not write +0x29b. Preprocessing failures are not guessed and no alarm remains manual review."
+      "limitations": "Malformed-input recovery, include-file diagnostic ordering, indirect field copies and full proprietary frontend equivalence remain unresolved. Event controls, wait, illegal nested always and intra-assignment # delay are intentionally excluded because they are not reachable through the recovered predicate; parser rules 518/522 do not write +0x29b. Preprocessing failures are not guessed and no alarm remains manual review. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "A-13-1",
@@ -9781,20 +10071,32 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native slot 1 admits MEMRD/MEMWR, selected IDENTIFIER range/multirange nodes and generated mem2reg address assignments. Its run accepts only CONSTANT or IDENTIFIER roots and emits one Warning per failing candidate with the exact text 建议数组索引为简单的信号，避免使用表达式. After configured conditional preprocessing, the independent source adapter applies the same simple-root boundary to expression-position selections while masking declaration ranges.",
+      "predicate": "Native slot 1 admits MEMRD/MEMWR, selected IDENTIFIER range/multirange nodes and generated mem2reg address assignments. Its run accepts only CONSTANT or IDENTIFIER roots and emits one Warning per failing candidate with the exact text 建议数组索引为简单的信号，避免使用表达式. After configured conditional preprocessing, the independent source adapter applies the same simple-root boundary to expression-position selections while masking declaration ranges. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_b8626bfc2750926780bcaa2a281cd2e99f4662b6069f347b81a555de2957b066",
         "ev_37cde213a465a52d14f34788a0fc365ae4bce55faa59813c880f4b61855a3227",
         "ev_a64bdc48b696a249b150896bfc0034f06289aa5b7adb7e6d0ed2daeac71ff231",
         "reverse-tools/evidence/a13_1/native_entry_functions.txt",
         "reverse-tools/evidence/a13_1/native_strings.txt",
-        "docs/evidence/native_verilog_complex_index_9_4_10_findings.md"
+        "docs/evidence/native_verilog_complex_index_9_4_10_findings.md",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/verilog_index_checks_tests.cpp",
+      "additionalTests": [
+        "tests/verilog_index_checks_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.4.10.html",
         "sha256": "3991189a8f7081500841d830748b6194ff90959a40704d2257c270dafcb7e19f",
@@ -9813,7 +10115,8 @@
           "matched": true
         }
       ],
-      "limitations": "Product is a bounded source adapter, not the proprietary frontend: exact source-to-MEMRD/MEMWR and mem2reg lowering, constant folding, generated-name provenance and AST source locations remain unknown. Complete macro/include expansion and qualified/indexed-part selections are unproved; preprocessing failures are not guessed and no alarm stays review-required."
+      "limitations": "Product is a bounded source adapter, not the proprietary frontend: exact source-to-MEMRD/MEMWR and mem2reg lowering, constant folding, generated-name provenance and AST source locations remain unknown. Complete macro/include expansion and qualified/indexed-part selections are unproved; preprocessing failures are not guessed and no alarm stays review-required. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-13-2",
@@ -9863,19 +10166,31 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native FUN_18058cff0 selects only AST_INITIAL(0x53) with +0x2a9 == 1, and FUN_18058cad0 emits one Warning per selected node at its source path and line. A full .text field-offset search found seven +0x2a9 accesses: FUN_1800e1200 is the unique constant-one AST producer, creates AST_INITIAL and its AST_BLOCK from the explicit initial_construct frontend context, while FUN_1808d9a90 only copies the byte and the remaining AST accesses read it. The embedded GB18030 diagnostic is exactly 禁止使用initial语句. After configured conditional preprocessing, product reports explicit initial module items in module-like design units, including generate descendants, while excluding comments, strings, declaration initializers, task/function-local invalid tokens and text outside a design unit.",
+      "predicate": "Native FUN_18058cff0 selects only AST_INITIAL(0x53) with +0x2a9 == 1, and FUN_18058cad0 emits one Warning per selected node at its source path and line. A full .text field-offset search found seven +0x2a9 accesses: FUN_1800e1200 is the unique constant-one AST producer, creates AST_INITIAL and its AST_BLOCK from the explicit initial_construct frontend context, while FUN_1808d9a90 only copies the byte and the remaining AST accesses read it. The embedded GB18030 diagnostic is exactly 禁止使用initial语句. After configured conditional preprocessing, product reports explicit initial module items in module-like design units, including generate descendants, while excluding comments, strings, declaration initializers, task/function-local invalid tokens and text outside a design unit. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_b433931bb0da8d65d2a7ef81e810377c6eaab9d239e0985dd106560ff457f050",
         "ev_c05c120e5f775ef314219ed51d6534c6b6b2b93bf4393e3264f79db916229830",
         "ev_512c915b90a165536016fafbb5a5ded6cfba13c0084ad97b3576b7906ee5547b",
         "docs/evidence/native_verilog_initial_9_4_2_findings.md",
-        "reverse-tools/evidence/remaining_rules/verilog_9_4_2_field_2a9_findings.txt"
+        "reverse-tools/evidence/remaining_rules/verilog_9_4_2_field_2a9_findings.txt",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.4.2.html",
         "sha256": "6f1b50512eb595b90000db4a44532d46ebe1fce77ea35196829e9762fc952a30",
@@ -9904,7 +10219,8 @@
           "matched": true
         }
       ],
-      "limitations": "The unique +0x2a9 producer, copy path, selector and diagnostic text are recovered. The producer virtual slot name, complete macro/include parser recovery, malformed syntax, all interface/program extension semantics, cross-file diagnostic ordering and full frontend equivalence remain unresolved. Product is a bounded explicit-source adapter; preprocessing failures are not guessed and no alarm remains manual review."
+      "limitations": "The unique +0x2a9 producer, copy path, selector and diagnostic text are recovered. The producer virtual slot name, complete macro/include parser recovery, malformed syntax, all interface/program extension semantics, cross-file diagnostic ordering and full frontend equivalence remain unresolved. Product is a bounded explicit-source adapter; preprocessing failures are not guessed and no alarm remains manual review. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-13-3",
@@ -9954,18 +10270,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Constructor FUN_180024660 registers GJB10157_VLOG.9.4.3 and vtable 0x180ef6328. Selector FUN_18058d740 returns true only for AST type 4 (FUNCTION). FUN_18058d060 recursively collects every AST type 0x56 (ASSIGN_LE) descendant, reads source path from node+0x1e0 and line from node+0x210, and emits one Warning per node with exact GB18030 diagnostic 禁止在function语句中使用非阻塞赋值. No target, width, clock, RHS or control-context filter exists in the recovered consumer. Product mirrors that bounded function-scope predicate.",
+      "predicate": "Constructor FUN_180024660 registers GJB10157_VLOG.9.4.3 and vtable 0x180ef6328. Selector FUN_18058d740 returns true only for AST type 4 (FUNCTION). FUN_18058d060 recursively collects every AST type 0x56 (ASSIGN_LE) descendant, reads source path from node+0x1e0 and line from node+0x210, and emits one Warning per node with exact GB18030 diagnostic 禁止在function语句中使用非阻塞赋值. No target, width, clock, RHS or control-context filter exists in the recovered consumer. Product mirrors that bounded function-scope predicate. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_6228d5daa98a640bf83594b507d1ca5a22af12a6d3e31f0474d77867446620e9",
         "ev_479db7b1c96fbb20ca9f2d8e00fe26f5b1fa2aa94d3fe2b8beaaf441093a18c1",
         "reverse-tools/evidence/remaining_rules/verilog_9_4_3_function_nonblocking_findings.txt",
-        "docs/evidence/native_verilog_function_nonblocking_9_4_3_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_function_nonblocking_9_4_3_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/verilog_function_checks_tests.cpp",
+      "additionalTests": [
+        "tests/verilog_function_checks_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.4.3.html",
         "sha256": "1f986f3de9719404a63a0b13f3f5d806c0bcd1436ca050db64b73736aa5c390b",
@@ -9984,7 +10312,8 @@
           "matched": true
         }
       ],
-      "limitations": "Product requires a complete lexical function/endfunction scope and deliberately leaves unclosed functions and extern/pure-virtual prototypes unproved. Complete macro/include provenance, proprietary malformed-source recovery, full class/package frontend lowering and producer ordering remain unresolved. Concrete matches are automated, no finding remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "Product requires a complete lexical function/endfunction scope and deliberately leaves unclosed functions and extern/pure-virtual prototypes unproved. Complete macro/include provenance, proprietary malformed-source recovery, full class/package frontend lowering and producer ordering remain unresolved. Concrete matches are automated, no finding remains ManualReviewRequired and full native equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-13-4",
@@ -10034,19 +10363,31 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native slot 1 selects AST_MODULE(2). Run gathers FUNCTION(4), TASK(3) and WIRE(6) descendants; only WIRE nodes with the parser-proven register byte +0xa2 nonzero become candidates. It copies the candidate set, cumulatively removes every direct FUNCTION child name from the function copy and every direct TASK child name from the task copy, then recursively gathers AST_ASSIGN_EQ(0x55), not ASSIGN_LE(0x56), and reports each node whose first-child name remains. Source location comes from that first child. Both report branches are Warning and construct exact function/task-specific Chinese diagnostics. Product implements the bounded explicit-reg source subset, including initialized module regs, ANSI output regs and selected identifier targets.",
+      "predicate": "Native slot 1 selects AST_MODULE(2). Run gathers FUNCTION(4), TASK(3) and WIRE(6) descendants; only WIRE nodes with the parser-proven register byte +0xa2 nonzero become candidates. It copies the candidate set, cumulatively removes every direct FUNCTION child name from the function copy and every direct TASK child name from the task copy, then recursively gathers AST_ASSIGN_EQ(0x55), not ASSIGN_LE(0x56), and reports each node whose first-child name remains. Source location comes from that first child. Both report branches are Warning and construct exact function/task-specific Chinese diagnostics. Product implements the bounded explicit-reg source subset, including initialized module regs, ANSI output regs and selected identifier targets. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_aaa493aac258e6c8e9f4d04fcd2ebeb575f37e5d55e363a21c32a358a3f3965b",
         "ev_e9b91922eba7ad4818588c41bea1f1caf91c07a8afbea44c38d4d821c54b1117",
         "ev_d02a3a7b6216e84a9e2e87d6b439ba09f213ce9520a3e520c4538722f755f236",
         "docs/evidence/native_verilog_global_assignment_9_4_4_findings.md",
-        "attachment:examples_html/GJB10157_VLOG.9.4.4.html#sha256=faaff47ab63c8e34af6400c6da5b647dc6bfa6018be4a8c51638f725da0010f4"
+        "attachment:examples_html/GJB10157_VLOG.9.4.4.html#sha256=faaff47ab63c8e34af6400c6da5b647dc6bfa6018be4a8c51638f725da0010f4",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/verilog_global_assignment.h + src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.4.4.html",
         "sha256": "faaff47ab63c8e34af6400c6da5b647dc6bfa6018be4a8c51638f725da0010f4",
@@ -10065,7 +10406,8 @@
           "matched": true
         }
       ],
-      "limitations": "The original C++ name of +0xa2, every parser producer/copy path, SystemVerilog logic, integer/memory declarations, escaped/internal identifiers, complete macro/include/generate lowering, malformed recovery, complex concatenated or hierarchical left-hand targets and native ordering remain unresolved. Product deliberately limits the adapter to explicit reg forms whose mapping is supported by static evidence; preprocessing failures are not guessed, no alarm remains manual review, and full proprietary frontend equivalence is not claimed."
+      "limitations": "The original C++ name of +0xa2, every parser producer/copy path, SystemVerilog logic, integer/memory declarations, escaped/internal identifiers, complete macro/include/generate lowering, malformed recovery, complex concatenated or hierarchical left-hand targets and native ordering remain unresolved. Product deliberately limits the adapter to explicit reg forms whose mapping is supported by static evidence; preprocessing failures are not guessed, no alarm remains manual review, and full proprietary frontend equivalence is not claimed. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-13-5",
@@ -10115,7 +10457,7 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native slot 1 admits AST_ASSIGN_EQ/LE nodes with more than one child when the first-child internal name contains $func$ and ends in $result. Run independently computes first- and second-child widths with FUN_1808f4650 and emits one Warning per unequal assignment using the exact format 在function语句中，返回值的位宽%d与输入信号的位宽%d不一致. Product bounded source adapter supports fixed non-ANSI return/input ranges, blocking/nonblocking return assignments, direct identifiers, fixed selects, parentheses/unary operators and nested ADD/SUB/MUL/DIV/MOD with max-child propagation.",
+      "predicate": "Native slot 1 admits AST_ASSIGN_EQ/LE nodes with more than one child when the first-child internal name contains $func$ and ends in $result. Run independently computes first- and second-child widths with FUN_1808f4650 and emits one Warning per unequal assignment using the exact format 在function语句中，返回值的位宽%d与输入信号的位宽%d不一致. Product bounded source adapter supports fixed non-ANSI return/input ranges, blocking/nonblocking return assignments, direct identifiers, fixed selects, parentheses/unary operators and nested ADD/SUB/MUL/DIV/MOD with max-child propagation. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_0a5c5f8e4a601c41857969d2485a32e4f7eea3c4f2ffea1f5443da08b26e39c0",
         "ev_4d0d4622ea9605db64e877e7f04f99a9219f4f5bcb28ac39acd4134deaa27e10",
@@ -10123,13 +10465,25 @@
         "ev_b1d82b5ee521f5171cc14875eaf2c3f9447d01ade51e599d9288dffde4504178",
         "reverse-tools/evidence/r13_5/native_entry_functions.txt",
         "reverse-tools/evidence/r13_5/native_strings.txt",
-        "docs/evidence/native_verilog_function_return_width_9_4_5_findings.md"
+        "docs/evidence/native_verilog_function_return_width_9_4_5_findings.md",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.4.5.html",
         "sha256": "43502edb0664ac52c90048ab26a439bfa63bd108e18c6ade9e032ed57f6fe755",
@@ -10148,7 +10502,8 @@
           "matched": true
         }
       ],
-      "limitations": "Original frontend internal $func$/$result name construction, ANSI/typed/parameterized return types, concat/replicate, calls and other SystemVerilog expressions, complete literal/signedness/constant-folding behavior, full macro/include expansion and native diagnostic ordering remain unknown. Product supports only the evidence-backed bounded known-width source subset; unresolved shapes stay review-required and no alarm is not compliance."
+      "limitations": "Original frontend internal $func$/$result name construction, ANSI/typed/parameterized return types, concat/replicate, calls and other SystemVerilog expressions, complete literal/signedness/constant-folding behavior, full macro/include expansion and native diagnostic ordering remain unknown. Product supports only the evidence-backed bounded known-width source subset; unresolved shapes stay review-required and no alarm is not compliance. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-13-6",
@@ -10198,7 +10553,7 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native slot 1 selects AST_ASSIGN_EQ(0x55) named exactly $para_assign with at least two children and $task$ in either of the first two child names. Run independently computes both child widths with FUN_1808f4650 and emits one Warning per unequal binding. Frontend producer FUN_180914500 creates one $para_assign per directional task formal, ordering input children formal/actual and output children actual/formal, and copies source metadata from the actual AST. Product binds same-module ANSI/legacy task formals by position and computes a bounded static-width subset including fixed declarations/selects, sized literals, concat/replicate, unary and arithmetic/bitwise trees.",
+      "predicate": "Native slot 1 selects AST_ASSIGN_EQ(0x55) named exactly $para_assign with at least two children and $task$ in either of the first two child names. Run independently computes both child widths with FUN_1808f4650 and emits one Warning per unequal binding. Frontend producer FUN_180914500 creates one $para_assign per directional task formal, ordering input children formal/actual and output children actual/formal, and copies source metadata from the actual AST. Product binds same-module ANSI/legacy task formals by position and computes a bounded static-width subset including fixed declarations/selects, sized literals, concat/replicate, unary and arithmetic/bitwise trees. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_99bc8498ab2e03c2678324195c94fd9c9ddc22b01bdbd4068275f9c34d1c6fb8",
         "ev_36a5079953d99b2b23b59544c7d8aac2853b3045ef9a2a780d323d93b1396288",
@@ -10206,13 +10561,25 @@
         "reverse-tools/evidence/r13_6_producers/string_references.txt",
         "reverse-tools/evidence/r13_6_producers/para_assign_block.txt",
         "reverse-tools/evidence/r13_6_producers/para_assign_instructions.txt",
-        "docs/evidence/native_verilog_task_argument_width_9_4_6_findings.md"
+        "docs/evidence/native_verilog_task_argument_width_9_4_6_findings.md",
+        "docs/native_rule_recovery_pass143.md",
+        "reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956",
+        "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60",
+        "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5",
+        "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
+        "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
+        "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_semantic_rule_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.9.4.6.html",
         "sha256": "448ee3a17e9f60f3d48476c7a5300ecbdd4eb52dda958b312dfe7652b6b79413",
@@ -10231,7 +10598,8 @@
           "matched": true
         }
       ],
-      "limitations": "Parameterized ranges, hierarchical calls, complete macro/include expansion, dynamic selects, calls, casts, signedness/type propagation, inout semantics, exact column/order and complete frontend width inference remain unresolved. Product only reports the bounded evidence-backed subset; preprocessing or width failures are not guessed and no alarm remains manual review."
+      "limitations": "Parameterized ranges, hierarchical calls, complete macro/include expansion, dynamic selects, calls, casts, signedness/type propagation, inout semantics, exact column/order and complete frontend width inference remain unresolved. Product only reports the bounded evidence-backed subset; preprocessing or width failures are not guessed and no alarm remains manual review. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {
       "publicRuleId": "R-13-7",
