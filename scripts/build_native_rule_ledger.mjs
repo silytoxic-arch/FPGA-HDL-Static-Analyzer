@@ -1238,6 +1238,13 @@ for(const clause of expandedPortClauses) {
   row.limitations += ' This project index is not full HDL elaboration. Parameter overrides, libraries/interfaces/multidimensional arrays, generated scopes, complex expressions, malformed recovery and native binding/diagnostic order remain incomplete. Duplicate parent/child owners and unavailable roots defer joins rather than selecting a guessed definition. Existing bounded wildcard/expression admission is retained; no finding remains review-required.';
   row.evidence.push('docs/native_rule_recovery_pass140.md', ...["reverse-tools/evidence/t_linter_pass140/PreparePortEntries.java#sha256=33a456ad0c70e98cdefcc20c9c40e451e6fad2a3d7c1e20c523b8d4474306462", "reverse-tools/evidence/t_linter_pass140/acquisition.json#sha256=680357a713c1cf0c266d9ff15a3c744aeb36c5fc0bbe208e7f077454388caeb8", "reverse-tools/evidence/t_linter_pass140/expanded_port_binding.patch#sha256=2edd74ac09e0598e102a05fadf437904ff0fc9bcc39523239d1878520ea557d3", "reverse-tools/evidence/t_linter_pass140/native_ports.txt#sha256=2129a4a27606195152b0fa23a290f497d12c24f284a1f8cf091ad5ab67971b04", "reverse-tools/evidence/t_linter_pass140/repro/comparison.json#sha256=8ac1e127f70c0175451d222c91ff60d2cf0645832cb784f317e46e4cdafb9416", "reverse-tools/evidence/t_linter_pass140/repro/literal.sv#sha256=84bfe6712a7e60cb3abc2c0d184bed2881767690a8605be9f99d54331481e4af", "reverse-tools/evidence/t_linter_pass140/repro/macro_child.sv#sha256=05ae0b0389cae2da4a4b3bcc446513b216d4ffa07f4571fc191072ce5bcec762", "reverse-tools/evidence/t_linter_pass140/repro/macro_parent.sv#sha256=88feb2d9698b3a985c29b2dfd0469ff783d8f38c8f76934063aef0470a0b27fe", "reverse-tools/evidence/t_linter_pass140/width_call_instructions.txt#sha256=6acb12a08252dbfc11ac20b948a79df138a846fb48e9c909f14c696d35961f70"]);
 }
+// Pass 141: parameter-name reuse consumes immutable expanded declaration roots.
+{
+  const row=confirmed['GJB10157.5.2.17'];
+  row.predicate += ' V1.4.259 collects explicit parameter declarations and matching tokens from immutable expanded project roots, retains each root through stable module sorting, and maps only the final line-only report origin. First occurrence, later-node multiplicity, Error and localparam exclusion remain unchanged. Ownership counting uses the same source module syntax, including automatic/static lifetime and escaped names. Ambiguous ownership taints the affected parameter name without suppressing independent names; unavailable expansion cannot establish a complete first-record map. Native entry and normalization helper were statically revalidated without target execution.';
+  row.limitations += ' Source module byte-order remains the existing bounded product convention; the complete proprietary module-key comparator, abstract/specialized/generated names, subprogram parameter admission and malformed recovery are not proven. Expanded collection does not establish complete AST/elaboration equivalence. No finding remains review-required.';
+  row.evidence.push('docs/native_rule_recovery_pass141.md', ...["reverse-tools/evidence/t_linter_pass141/acquisition.json#sha256=123d1d70270b19870c331df8304c7dfa75d1a3938e68faeb178e89892e7b5dad", "reverse-tools/evidence/t_linter_pass141/expanded_parameter_collection.patch#sha256=50be8144567bc6cfd054d2d1525b3158b98da4f73bb855da24ed74e19a3940ec", "reverse-tools/evidence/t_linter_pass141/native_parameter_entry_and_names.txt#sha256=2cdcab6ac91a760bd1b9315561ac30ff84506097b85fd741e26e140333276afc", "reverse-tools/evidence/t_linter_pass141/repro/comparison.json#sha256=e17f09130824737cd073c60a43e3bbc94e8ddb013ecbde8501421d3196296c33", "reverse-tools/evidence/t_linter_pass141/repro/literal.sv#sha256=7c9c96e24226d4dfd0a711e0aa1ccd682d1e33c30a406b358212cd7c1db8509f", "reverse-tools/evidence/t_linter_pass141/repro/macro_a.sv#sha256=e67e5da7d49eefe3ac7aaa548fff744738b3e4572ca925d74615d46df6fca139", "reverse-tools/evidence/t_linter_pass141/repro/macro_b.sv#sha256=05bc2634e8f202e15663ee1a19ffc1bde12e3f0db0f351c838ce1629ee84df6f"]);
+}
 const rules = native.rules.map(rule => {
   // Accept both the raw REA entry inventory and the previously generated
   // ledger as the stable native-entry source. This keeps checkpoint rebuilds
@@ -1681,6 +1688,11 @@ for(const row of rules) if(expandedPortClauses.includes(row.clause)) {
   const tests=Array.isArray(row.additionalTests)?row.additionalTests:row.additionalTests?[row.additionalTests]:[];
   row.additionalTests=[...new Set([...tests,'tests/frontend_preprocessor_tests.cpp'])];
   row.expandedPortBindingRelease='docs/v1_4_258_release.md';
+}
+for(const row of rules) if(row.clause==='GJB10157.5.2.17') {
+  const tests=Array.isArray(row.additionalTests)?row.additionalTests:row.additionalTests?[row.additionalTests]:[];
+  row.additionalTests=[...new Set([...tests,'tests/frontend_preprocessor_tests.cpp'])];
+  row.expandedParameterInputRelease='docs/v1_4_259_release.md';
 }
 if (rules.length !== 209 || new Set(rules.map(rule => rule.clause)).size !== 209)
   throw new Error('Expected 209 unique GJB rules');

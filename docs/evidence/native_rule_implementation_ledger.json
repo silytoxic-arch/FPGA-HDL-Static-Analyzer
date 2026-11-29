@@ -2746,7 +2746,7 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native FUN_180531b50 walks the leftmost-to-successor order of its AST_MODULE name map, maintains one parameter-name map for the whole run, and selects nonempty AST_PARAMETER(9) names while excluding AST_LOCALPARAM(10). The first bytewise-equal name stores its normalized parameter and module names; every later match emits Error at the later node source path +0x1e0 and physical line +0x210, without a recovered column. Its GB18030 diagnostic is exactly 参数<current-name>有<first-module>.<first-name>同名. Product sorts bounded parsed candidates by normalized module name, reports every later active parameter with that message and column 1, and preserves identical same-line multiplicity. V1.4.253 observes post-directive active state at the retained engine conditional exits without changing emitted HDL. A physical file/line stack distinct from logical line directives binds root conditions after includes to physical projection. Nine project preprocessing entry points reuse the same context; explicit top admission uses the expanded owner map. Rule-specific collectors/predicates remain unchanged. Ambiguous macro-generated control binding defers physical structure instead of guessing.",
+      "predicate": "Native FUN_180531b50 walks the leftmost-to-successor order of its AST_MODULE name map, maintains one parameter-name map for the whole run, and selects nonempty AST_PARAMETER(9) names while excluding AST_LOCALPARAM(10). The first bytewise-equal name stores its normalized parameter and module names; every later match emits Error at the later node source path +0x1e0 and physical line +0x210, without a recovered column. Its GB18030 diagnostic is exactly 参数<current-name>有<first-module>.<first-name>同名. Product sorts bounded parsed candidates by normalized module name, reports every later active parameter with that message and column 1, and preserves identical same-line multiplicity. V1.4.253 observes post-directive active state at the retained engine conditional exits without changing emitted HDL. A physical file/line stack distinct from logical line directives binds root conditions after includes to physical projection. Nine project preprocessing entry points reuse the same context; explicit top admission uses the expanded owner map. Rule-specific collectors/predicates remain unchanged. Ambiguous macro-generated control binding defers physical structure instead of guessing. V1.4.259 collects explicit parameter declarations and matching tokens from immutable expanded project roots, retains each root through stable module sorting, and maps only the final line-only report origin. First occurrence, later-node multiplicity, Error and localparam exclusion remain unchanged. Ownership counting uses the same source module syntax, including automatic/static lifetime and escaped names. Ambiguous ownership taints the affected parameter name without suppressing independent names; unavailable expansion cannot establish a complete first-record map. Native entry and normalization helper were statically revalidated without target execution.",
       "predicateEvidence": [
         "ev_199080aae234fb8804491e9a25990f868c27c94170c9ff9f19af510083fd34ad",
         "ev_512c915b90a165536016fafbb5a5ded6cfba13c0084ad97b3576b7906ee5547b",
@@ -2764,7 +2764,15 @@
         "reverse-tools/evidence/t_linter_pass135/parity/stream.out#sha256=d3876e07ac7685ac5f4ab76234748da206f0245fdb4d9d2e54c796d0ec73a971",
         "reverse-tools/evidence/t_linter_pass135/repro/comparison.json#sha256=a61bce044edf7f6a9bb2d49c018b74e073b92fd73dee1c0b171ce29c5b43faad",
         "reverse-tools/evidence/t_linter_pass135/repro/flags.vh#sha256=d08c6ee585ca128540fe5b001fec21ba10ab737d6c9400c72b4170bb88eafa5f",
-        "reverse-tools/evidence/t_linter_pass135/repro/top.sv#sha256=ad966a28d6e4e15c1fdd831250e372acbbabbdcc6d0a1ca0e7349c7ce8d65172"
+        "reverse-tools/evidence/t_linter_pass135/repro/top.sv#sha256=ad966a28d6e4e15c1fdd831250e372acbbabbdcc6d0a1ca0e7349c7ce8d65172",
+        "docs/native_rule_recovery_pass141.md",
+        "reverse-tools/evidence/t_linter_pass141/acquisition.json#sha256=123d1d70270b19870c331df8304c7dfa75d1a3938e68faeb178e89892e7b5dad",
+        "reverse-tools/evidence/t_linter_pass141/expanded_parameter_collection.patch#sha256=50be8144567bc6cfd054d2d1525b3158b98da4f73bb855da24ed74e19a3940ec",
+        "reverse-tools/evidence/t_linter_pass141/native_parameter_entry_and_names.txt#sha256=2cdcab6ac91a760bd1b9315561ac30ff84506097b85fd741e26e140333276afc",
+        "reverse-tools/evidence/t_linter_pass141/repro/comparison.json#sha256=e17f09130824737cd073c60a43e3bbc94e8ddb013ecbde8501421d3196296c33",
+        "reverse-tools/evidence/t_linter_pass141/repro/literal.sv#sha256=7c9c96e24226d4dfd0a711e0aa1ccd682d1e33c30a406b358212cd7c1db8509f",
+        "reverse-tools/evidence/t_linter_pass141/repro/macro_a.sv#sha256=e67e5da7d49eefe3ac7aaa548fff744738b3e4572ca925d74615d46df6fca139",
+        "reverse-tools/evidence/t_linter_pass141/repro/macro_b.sv#sha256=05bc2634e8f202e15663ee1a19ffc1bde12e3f0db0f351c838ce1629ee84df6f"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
@@ -2792,8 +2800,9 @@
           "matched": true
         }
       ],
-      "limitations": "The exact proprietary module-map comparator, module/parameter normalization helper, duplicate module-key ownership, complete macro/include expansion, generated ASTs, malformed-tree retention and task/function parameter admission remain unresolved. Product uses bytewise module-name order as a bounded approximation, applies project defines and skips unresolved preprocessing rather than guessing; no alarm remains ManualReviewRequired. This closes uniquely bound literal root-condition projection after includes, not complete textually generated AST, structural/semantic lowering, optional frontend or vendor runtime parity. Logical declaration origins and physical source projection remain separate. Full algorithms remain unverified and no-finding remains review-required.",
-      "sharedInputRelease": "docs/v1_4_253_release.md"
+      "limitations": "The exact proprietary module-map comparator, module/parameter normalization helper, duplicate module-key ownership, complete macro/include expansion, generated ASTs, malformed-tree retention and task/function parameter admission remain unresolved. Product uses bytewise module-name order as a bounded approximation, applies project defines and skips unresolved preprocessing rather than guessing; no alarm remains ManualReviewRequired. This closes uniquely bound literal root-condition projection after includes, not complete textually generated AST, structural/semantic lowering, optional frontend or vendor runtime parity. Logical declaration origins and physical source projection remain separate. Full algorithms remain unverified and no-finding remains review-required. Source module byte-order remains the existing bounded product convention; the complete proprietary module-key comparator, abstract/specialized/generated names, subprogram parameter admission and malformed recovery are not proven. Expanded collection does not establish complete AST/elaboration equivalence. No finding remains review-required.",
+      "sharedInputRelease": "docs/v1_4_253_release.md",
+      "expandedParameterInputRelease": "docs/v1_4_259_release.md"
     },
     {
       "publicRuleId": "R-2-2",

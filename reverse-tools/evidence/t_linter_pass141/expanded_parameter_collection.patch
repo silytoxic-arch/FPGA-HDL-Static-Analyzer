@@ -1,0 +1,155 @@
+diff --git a/src/analysis/standard_evaluator.cpp b/src/analysis/standard_evaluator.cpp
+index 5faed93..d7d2863 100644
+--- a/src/analysis/standard_evaluator.cpp
++++ b/src/analysis/standard_evaluator.cpp
+@@ -17319,33 +17319,42 @@ void checkNativeVerilogParameterReuse(AnalysisResult& result,
+     // ev_199080aae234fb8804491e9a25990f868c27c94170c9ff9f19af510083fd34ad
+     // a2_7_parameter_reuse_entry.txt SHA256
+     // fb5bfc569f9703ca25251c6386c17b3dbcf2307119671a0d162ff777696c91d2
++    (void)options;
++    const ExpandedProjectInputs project(sources,frontendInputs);
++    if(!project.inputsAvailable)return;
+     struct Candidate {
+-        std::size_t sourceIndex;
++        const ExpandedProjectInputs::Root* root;
+         std::size_t line;
+         std::string name;
+         std::string module;
+     };
+-    std::vector<core::SourceFile> activeSources;
++    const auto bareModule=[](std::string name) {
++        const auto begin=name.find_first_not_of('\\');
++        return begin==std::string::npos?std::string{}:name.substr(begin);
++    };
++    std::map<std::string,std::size_t> ownerCounts;
++    for(const auto& root:project.roots) {
++        for(std::size_t at=0;at+1<root.tokens.size();++at) {
++            if(root.tokens[at].text!="module")continue;
++            auto name=at+1;
++            if(root.tokens[name].text=="automatic"||root.tokens[name].text=="static")++name;
++            if(name<root.tokens.size()&&root.tokens[name].kind==parser::HdlTokenKind::Identifier)
++                ++ownerCounts[bareModule(root.tokens[name].text)];
++        }
++    }
+     std::vector<Candidate> candidates;
+-    activeSources.reserve(sources.size());
+-    for (const auto& source : sources) {
+-        if (!applicable(source, "GJB10157-2021")) continue;
+-        // The native predicate consumes AST_PARAMETER nodes, so conditional
+-        // compilation has already selected one source branch before the name
+-        // map is built. Mirror that boundary with the project macro set. If
+-        // preprocessing is unresolved, do not guess which declarations exist.
+-        const auto preprocessed = projectPreprocess(source,options,frontendInputs);
+-        if (!preprocessed.issues.empty()) continue;
+-        activeSources.push_back(preprocessed.source);
+-        const auto sourceIndex = activeSources.size() - 1;
+-        const auto tokens = standardTokens(activeSources.back());
+-        for (const auto& declaration :
+-             VerilogNamingDeclarations(activeSources.back(), tokens, true).collect()) {
+-            if (declaration.subject != VerilogNamingSubject::Parameter ||
+-                declaration.normalizedName.empty() || declaration.moduleName.empty()) continue;
+-            const auto& token = tokens[declaration.tokenIndex];
+-            candidates.push_back({sourceIndex, token.line,
+-                                  declaration.normalizedName, declaration.moduleName});
++    std::set<std::string> unresolvedNames;
++    for(const auto& root:project.roots) {
++        for(const auto& declaration:
++            VerilogNamingDeclarations(root.view.input(),root.tokens,true).collect()) {
++            if(declaration.subject!=VerilogNamingSubject::Parameter||
++               declaration.normalizedName.empty()||declaration.moduleName.empty())continue;
++            const auto& token=root.tokens[declaration.tokenIndex];
++            candidates.push_back({&root,token.line,declaration.normalizedName,declaration.moduleName});
++            // Unresolved ownership taints this name, without suppressing
++            // independent parameter names in unambiguous modules.
++            if(ownerCounts[declaration.moduleName]!=1)
++                unresolvedNames.insert(declaration.normalizedName);
+         }
+     }
+     // std::map traversal starts at its leftmost node. Preserve source/token
+@@ -17358,11 +17367,12 @@ void checkNativeVerilogParameterReuse(AnalysisResult& result,
+     struct FirstOccurrence { std::string module; std::string name; };
+     std::map<std::string, FirstOccurrence> seen;
+     for (const auto& candidate : candidates) {
++        if(unresolvedNames.contains(candidate.name))continue;
+         const auto [found, inserted] = seen.emplace(
+             candidate.name, FirstOccurrence{candidate.module, candidate.name});
+         if (inserted) continue;
+-        emit(result, "GJB10157.5.2.17", activeSources[candidate.sourceIndex],
+-             candidate.line, 1,
++        emitAtLocation(result, "GJB10157.5.2.17",
++             candidate.root->view.report(candidate.line,1),
+              "参数" + candidate.name + "有" + found->second.module + "." +
+                  found->second.name + "同名");
+     }
+diff --git a/tests/frontend_preprocessor_tests.cpp b/tests/frontend_preprocessor_tests.cpp
+index 31f80a3..a9039ff 100644
+--- a/tests/frontend_preprocessor_tests.cpp
++++ b/tests/frontend_preprocessor_tests.cpp
+@@ -624,6 +624,67 @@ int main() {
+         for(const auto& v:included.violations)if(v.ruleId==rule)
+             check(v.file==includedParent&&v.line==1&&v.column==1,"bound diagnostic maps to included parent source");
+     }
++
++    const std::string paramA="module alpha #(parameter SHARED=1) ();endmodule";
++    const std::string paramZ="module zed #(parameter SHARED=2) ();endmodule";
++    auto reused=lint(paramZ+"\n"+paramA+"\n");
++    const auto checkReuse=[&](const auto& result,std::size_t expected){
++        check(static_cast<std::size_t>(count(result,"GJB10157.5.2.17"))==expected,"parameter reuse multiplicity");
++        for(const auto& v:result.violations)if(v.ruleId=="GJB10157.5.2.17")
++            check(v.severity==analysis::Severity::Error&&v.column==1&&v.message=="参数SHARED有alpha.SHARED同名",
++                "reuse keeps first module reference, native severity and absent column");
++    };
++    checkReuse(reused,1);
++    for(const auto& text:std::vector<std::string>{
++            paramZ+"\n`define MAKE "+paramA+"\n`MAKE\n",
++            "`define MAKE "+paramZ+"\n`MAKE\n"+paramA+"\n",
++            "`define ID(x) x\n`define A "+paramA+"\n`define Z "+paramZ+"\n`ID(`Z)\n`ID(`A)\n"})
++        checkReuse(lint(text),1);
++    const auto crossReuse=analysis::Analyzer(projectOptions).analyzeSources({
++        {base/"z.sv",core::HdlLanguage::SystemVerilog,"`define Z "+paramZ+"\n`Z\n"},
++        {base/"a.sv",core::HdlLanguage::SystemVerilog,"`define A "+paramA+"\n`A\n"}});
++    checkReuse(crossReuse,1);
++    check(std::ranges::any_of(crossReuse.violations,[&](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.file==base/"z.sv"&&v.line==2;}),
++        "module order chooses later record independently of input order and macro origin");
++    {std::ofstream f(base/"reuse_header.vh");f<<paramZ<<'\n';}
++    reused=lint(paramA+"\n`include \"reuse_header.vh\"\n");
++    checkReuse(reused,1);
++    check(std::ranges::any_of(reused.violations,[&](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.file==base/"reuse_header.vh"&&v.line==1;}),
++        "later parameter reports consumed header source");
++    reused=lint("`define MAKE module alpha;parameter SHARED=1,SHARED=2,SHARED=3;endmodule\n`MAKE\n");
++    checkReuse(reused,2);
++    check(std::ranges::count_if(reused.violations,[&](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.file==root&&v.line==2;})==2,
++        "same macro invocation line retains later-node report multiplicity");
++    check(count(lint("`define MAKE module alpha;localparam SHARED=1;endmodule\n`MAKE\n"+paramZ+"\n"),"GJB10157.5.2.17")==0,
++        "expanded localparam is excluded from native parameter selector");
++    check(count(lint("`define MAKE module alpha;parameter shared=1;endmodule\n`MAKE\n"+paramZ+"\n"),"GJB10157.5.2.17")==0,
++        "parameter-name case remains bytewise distinct");
++    check(count(lint("`ifdef NEVER_DEFINED\n"+paramA+"\n`endif\n"+paramZ+"\n"),"GJB10157.5.2.17")==0,
++        "inactive duplicate parameters stay excluded");
++    reused=lint(paramA+"\n`line 77 \"reuse_logical.sv\" 0\n`define Z "+paramZ+"\n`Z\n");
++    checkReuse(reused,1);
++    check(std::ranges::any_of(reused.violations,[](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.file=="reuse_logical.sv"&&v.line==78&&v.column==1;}),
++        "parameter report follows line directive rather than virtual offset");
++    const auto failedReuse=analysis::Analyzer(projectOptions).analyzeSources({
++        {root,core::HdlLanguage::SystemVerilog,paramA+"\n"+paramZ+"\n"},
++        {base/"unknown.sv",core::HdlLanguage::SystemVerilog,"`UNKNOWN_MODULE\n"}});
++    check(count(failedReuse,"GJB10157.5.2.17")==0&&count(failedReuse,"PP-FRONTEND-DIRECTIVE")>0,
++        "unavailable root cannot establish the first parameter record");
++    reused=lint(paramA+"\n"+paramA+"\n"+paramZ+"\n");
++    check(count(reused,"GJB10157.5.2.17")==0,"ambiguous module ownership taints that parameter name");
++    reused=lint(paramA+"\n"+paramA+"\nmodule beta;parameter INDEPENDENT=1;endmodule\nmodule gamma;parameter INDEPENDENT=2;endmodule\n");
++    check(count(reused,"GJB10157.5.2.17")==1&&std::ranges::any_of(reused.violations,[](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.message=="参数INDEPENDENT有beta.INDEPENDENT同名";}),
++        "unrelated ambiguous parameter names do not suppress independently known duplicates");
++    reused=lint("module \\alpha ;parameter \\SHARED =1;endmodule\n"+paramZ+"\n");
++    checkReuse(reused,1);
++    for(const auto& lifetime:std::vector<std::string>{"automatic","static"}) {
++        reused=lint("module "+lifetime+" alpha;parameter SHARED=1;endmodule\n"+paramZ+"\n");
++        checkReuse(reused,1);
++    }
++    const auto samePathReuse=analysis::Analyzer(projectOptions).analyzeSources({
++        {root,core::HdlLanguage::SystemVerilog,paramZ+"\n"},
++        {root,core::HdlLanguage::SystemVerilog,paramA+"\n"}});
++    checkReuse(samePathReuse,1);
+     std::cout<<checks<<" checks, "<<failures<<" failures\n";
+     return failures?1:0;
+ }

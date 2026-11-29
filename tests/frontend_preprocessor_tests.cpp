@@ -624,6 +624,67 @@ int main() {
         for(const auto& v:included.violations)if(v.ruleId==rule)
             check(v.file==includedParent&&v.line==1&&v.column==1,"bound diagnostic maps to included parent source");
     }
+
+    const std::string paramA="module alpha #(parameter SHARED=1) ();endmodule";
+    const std::string paramZ="module zed #(parameter SHARED=2) ();endmodule";
+    auto reused=lint(paramZ+"\n"+paramA+"\n");
+    const auto checkReuse=[&](const auto& result,std::size_t expected){
+        check(static_cast<std::size_t>(count(result,"GJB10157.5.2.17"))==expected,"parameter reuse multiplicity");
+        for(const auto& v:result.violations)if(v.ruleId=="GJB10157.5.2.17")
+            check(v.severity==analysis::Severity::Error&&v.column==1&&v.message=="参数SHARED有alpha.SHARED同名",
+                "reuse keeps first module reference, native severity and absent column");
+    };
+    checkReuse(reused,1);
+    for(const auto& text:std::vector<std::string>{
+            paramZ+"\n`define MAKE "+paramA+"\n`MAKE\n",
+            "`define MAKE "+paramZ+"\n`MAKE\n"+paramA+"\n",
+            "`define ID(x) x\n`define A "+paramA+"\n`define Z "+paramZ+"\n`ID(`Z)\n`ID(`A)\n"})
+        checkReuse(lint(text),1);
+    const auto crossReuse=analysis::Analyzer(projectOptions).analyzeSources({
+        {base/"z.sv",core::HdlLanguage::SystemVerilog,"`define Z "+paramZ+"\n`Z\n"},
+        {base/"a.sv",core::HdlLanguage::SystemVerilog,"`define A "+paramA+"\n`A\n"}});
+    checkReuse(crossReuse,1);
+    check(std::ranges::any_of(crossReuse.violations,[&](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.file==base/"z.sv"&&v.line==2;}),
+        "module order chooses later record independently of input order and macro origin");
+    {std::ofstream f(base/"reuse_header.vh");f<<paramZ<<'\n';}
+    reused=lint(paramA+"\n`include \"reuse_header.vh\"\n");
+    checkReuse(reused,1);
+    check(std::ranges::any_of(reused.violations,[&](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.file==base/"reuse_header.vh"&&v.line==1;}),
+        "later parameter reports consumed header source");
+    reused=lint("`define MAKE module alpha;parameter SHARED=1,SHARED=2,SHARED=3;endmodule\n`MAKE\n");
+    checkReuse(reused,2);
+    check(std::ranges::count_if(reused.violations,[&](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.file==root&&v.line==2;})==2,
+        "same macro invocation line retains later-node report multiplicity");
+    check(count(lint("`define MAKE module alpha;localparam SHARED=1;endmodule\n`MAKE\n"+paramZ+"\n"),"GJB10157.5.2.17")==0,
+        "expanded localparam is excluded from native parameter selector");
+    check(count(lint("`define MAKE module alpha;parameter shared=1;endmodule\n`MAKE\n"+paramZ+"\n"),"GJB10157.5.2.17")==0,
+        "parameter-name case remains bytewise distinct");
+    check(count(lint("`ifdef NEVER_DEFINED\n"+paramA+"\n`endif\n"+paramZ+"\n"),"GJB10157.5.2.17")==0,
+        "inactive duplicate parameters stay excluded");
+    reused=lint(paramA+"\n`line 77 \"reuse_logical.sv\" 0\n`define Z "+paramZ+"\n`Z\n");
+    checkReuse(reused,1);
+    check(std::ranges::any_of(reused.violations,[](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.file=="reuse_logical.sv"&&v.line==78&&v.column==1;}),
+        "parameter report follows line directive rather than virtual offset");
+    const auto failedReuse=analysis::Analyzer(projectOptions).analyzeSources({
+        {root,core::HdlLanguage::SystemVerilog,paramA+"\n"+paramZ+"\n"},
+        {base/"unknown.sv",core::HdlLanguage::SystemVerilog,"`UNKNOWN_MODULE\n"}});
+    check(count(failedReuse,"GJB10157.5.2.17")==0&&count(failedReuse,"PP-FRONTEND-DIRECTIVE")>0,
+        "unavailable root cannot establish the first parameter record");
+    reused=lint(paramA+"\n"+paramA+"\n"+paramZ+"\n");
+    check(count(reused,"GJB10157.5.2.17")==0,"ambiguous module ownership taints that parameter name");
+    reused=lint(paramA+"\n"+paramA+"\nmodule beta;parameter INDEPENDENT=1;endmodule\nmodule gamma;parameter INDEPENDENT=2;endmodule\n");
+    check(count(reused,"GJB10157.5.2.17")==1&&std::ranges::any_of(reused.violations,[](const auto& v){return v.ruleId=="GJB10157.5.2.17"&&v.message=="参数INDEPENDENT有beta.INDEPENDENT同名";}),
+        "unrelated ambiguous parameter names do not suppress independently known duplicates");
+    reused=lint("module \\alpha ;parameter \\SHARED =1;endmodule\n"+paramZ+"\n");
+    checkReuse(reused,1);
+    for(const auto& lifetime:std::vector<std::string>{"automatic","static"}) {
+        reused=lint("module "+lifetime+" alpha;parameter SHARED=1;endmodule\n"+paramZ+"\n");
+        checkReuse(reused,1);
+    }
+    const auto samePathReuse=analysis::Analyzer(projectOptions).analyzeSources({
+        {root,core::HdlLanguage::SystemVerilog,paramZ+"\n"},
+        {root,core::HdlLanguage::SystemVerilog,paramA+"\n"}});
+    checkReuse(samePathReuse,1);
     std::cout<<checks<<" checks, "<<failures<<" failures\n";
     return failures?1:0;
 }

@@ -17319,33 +17319,42 @@ void checkNativeVerilogParameterReuse(AnalysisResult& result,
     // ev_199080aae234fb8804491e9a25990f868c27c94170c9ff9f19af510083fd34ad
     // a2_7_parameter_reuse_entry.txt SHA256
     // fb5bfc569f9703ca25251c6386c17b3dbcf2307119671a0d162ff777696c91d2
+    (void)options;
+    const ExpandedProjectInputs project(sources,frontendInputs);
+    if(!project.inputsAvailable)return;
     struct Candidate {
-        std::size_t sourceIndex;
+        const ExpandedProjectInputs::Root* root;
         std::size_t line;
         std::string name;
         std::string module;
     };
-    std::vector<core::SourceFile> activeSources;
+    const auto bareModule=[](std::string name) {
+        const auto begin=name.find_first_not_of('\\');
+        return begin==std::string::npos?std::string{}:name.substr(begin);
+    };
+    std::map<std::string,std::size_t> ownerCounts;
+    for(const auto& root:project.roots) {
+        for(std::size_t at=0;at+1<root.tokens.size();++at) {
+            if(root.tokens[at].text!="module")continue;
+            auto name=at+1;
+            if(root.tokens[name].text=="automatic"||root.tokens[name].text=="static")++name;
+            if(name<root.tokens.size()&&root.tokens[name].kind==parser::HdlTokenKind::Identifier)
+                ++ownerCounts[bareModule(root.tokens[name].text)];
+        }
+    }
     std::vector<Candidate> candidates;
-    activeSources.reserve(sources.size());
-    for (const auto& source : sources) {
-        if (!applicable(source, "GJB10157-2021")) continue;
-        // The native predicate consumes AST_PARAMETER nodes, so conditional
-        // compilation has already selected one source branch before the name
-        // map is built. Mirror that boundary with the project macro set. If
-        // preprocessing is unresolved, do not guess which declarations exist.
-        const auto preprocessed = projectPreprocess(source,options,frontendInputs);
-        if (!preprocessed.issues.empty()) continue;
-        activeSources.push_back(preprocessed.source);
-        const auto sourceIndex = activeSources.size() - 1;
-        const auto tokens = standardTokens(activeSources.back());
-        for (const auto& declaration :
-             VerilogNamingDeclarations(activeSources.back(), tokens, true).collect()) {
-            if (declaration.subject != VerilogNamingSubject::Parameter ||
-                declaration.normalizedName.empty() || declaration.moduleName.empty()) continue;
-            const auto& token = tokens[declaration.tokenIndex];
-            candidates.push_back({sourceIndex, token.line,
-                                  declaration.normalizedName, declaration.moduleName});
+    std::set<std::string> unresolvedNames;
+    for(const auto& root:project.roots) {
+        for(const auto& declaration:
+            VerilogNamingDeclarations(root.view.input(),root.tokens,true).collect()) {
+            if(declaration.subject!=VerilogNamingSubject::Parameter||
+               declaration.normalizedName.empty()||declaration.moduleName.empty())continue;
+            const auto& token=root.tokens[declaration.tokenIndex];
+            candidates.push_back({&root,token.line,declaration.normalizedName,declaration.moduleName});
+            // Unresolved ownership taints this name, without suppressing
+            // independent parameter names in unambiguous modules.
+            if(ownerCounts[declaration.moduleName]!=1)
+                unresolvedNames.insert(declaration.normalizedName);
         }
     }
     // std::map traversal starts at its leftmost node. Preserve source/token
@@ -17358,11 +17367,12 @@ void checkNativeVerilogParameterReuse(AnalysisResult& result,
     struct FirstOccurrence { std::string module; std::string name; };
     std::map<std::string, FirstOccurrence> seen;
     for (const auto& candidate : candidates) {
+        if(unresolvedNames.contains(candidate.name))continue;
         const auto [found, inserted] = seen.emplace(
             candidate.name, FirstOccurrence{candidate.module, candidate.name});
         if (inserted) continue;
-        emit(result, "GJB10157.5.2.17", activeSources[candidate.sourceIndex],
-             candidate.line, 1,
+        emitAtLocation(result, "GJB10157.5.2.17",
+             candidate.root->view.report(candidate.line,1),
              "参数" + candidate.name + "有" + found->second.module + "." +
                  found->second.name + "同名");
     }

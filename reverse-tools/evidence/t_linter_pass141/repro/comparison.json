@@ -1,0 +1,39 @@
+{
+  "boundary": "Product version comparison, not vendor runtime oracle",
+  "baseline": "1.4.258 / c00702fc3470bff3a96e9912ee98be8b2f071623",
+  "current": "1.4.259",
+  "cases": {
+    "literal": {
+      "before": [
+        {
+          "line": 1,
+          "message": "参数SHARED有a.SHARED同名"
+        }
+      ],
+      "after": [
+        {
+          "line": 1,
+          "message": "参数SHARED有a.SHARED同名"
+        }
+      ]
+    },
+    "macro_a": {
+      "before": [],
+      "after": [
+        {
+          "line": 1,
+          "message": "参数SHARED有a.SHARED同名"
+        }
+      ]
+    },
+    "macro_b": {
+      "before": [],
+      "after": [
+        {
+          "line": 2,
+          "message": "参数SHARED有a.SHARED同名"
+        }
+      ]
+    }
+  }
+}

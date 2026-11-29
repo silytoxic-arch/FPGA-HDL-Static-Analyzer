@@ -1,0 +1,13 @@
+{
+  "pass": 141,
+  "boundary": "Recovered bounded parameter predicate + independent expanded source collection; no target execution",
+  "files": [
+    "reverse-tools/evidence/t_linter_pass141/acquisition.json#sha256=123d1d70270b19870c331df8304c7dfa75d1a3938e68faeb178e89892e7b5dad",
+    "reverse-tools/evidence/t_linter_pass141/expanded_parameter_collection.patch#sha256=50be8144567bc6cfd054d2d1525b3158b98da4f73bb855da24ed74e19a3940ec",
+    "reverse-tools/evidence/t_linter_pass141/native_parameter_entry_and_names.txt#sha256=2cdcab6ac91a760bd1b9315561ac30ff84506097b85fd741e26e140333276afc",
+    "reverse-tools/evidence/t_linter_pass141/repro/comparison.json#sha256=e17f09130824737cd073c60a43e3bbc94e8ddb013ecbde8501421d3196296c33",
+    "reverse-tools/evidence/t_linter_pass141/repro/literal.sv#sha256=7c9c96e24226d4dfd0a711e0aa1ccd682d1e33c30a406b358212cd7c1db8509f",
+    "reverse-tools/evidence/t_linter_pass141/repro/macro_a.sv#sha256=e67e5da7d49eefe3ac7aaa548fff744738b3e4572ca925d74615d46df6fca139",
+    "reverse-tools/evidence/t_linter_pass141/repro/macro_b.sv#sha256=05bc2634e8f202e15663ee1a19ffc1bde12e3f0db0f351c838ce1629ee84df6f"
+  ]
+}
