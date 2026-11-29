@@ -3783,7 +3783,7 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Constructor FUN_180021b80 installs vtable 0x180eef1d8. Slot 1 FUN_18071a060 admits only AST_CELL(0x4f), and slot 0 FUN_1806d30d0 recursively collects AST_ARGUMENT(13) below each admitted cell. The first argument whose name length at +0x58 is zero emits one record and breaks only that cell loop, so each positional instance reports once regardless of its positional-port count. The message concatenates GB18030 fragments as 实例<normalized-cell-name>未使用命名关联端口映射连接; source path +0x1e0 and physical line +0x210 come from the cell and no native column is stored. The native record says Warning while the shipped GJB10157 profiles configure this rule as Error; product follows the selected standard profile and reproduces the predicate, multiplicity, exact text and line-only location. V1.4.254 runs the existing bounded generic syntax/semantic/structure/timing models on expanded Verilog in generic and standard modes. FrontendSourceView retains parsed versus reported coordinate contracts, merges timing before origin conversion, and maps nested model locations without indexing raw text using virtual offsets. Core findings remain available to existing standard translation; macro-generated sequential blocking, combinational nonblocking and defparam clauses have end-to-end regressions. Physical-source standard adapters retain a separately bound and project-resolved model until migrated; this is not full native AST/collector equivalence. V1.4.260 retains internal parsed-occurrence provenance (input root, producer, event ordinal and parsed location) for generic syntax/semantic findings and common expanded rule findings. Standard translation preserves it; actual copies can canonicalize without equating distinct events solely by mapped display location. Legacy untracked producers retain their documented multiplicity boundary. Internal provenance is not serialized into report schemas.",
+      "predicate": "Constructor FUN_180021b80 installs vtable 0x180eef1d8. Slot 1 FUN_18071a060 admits only AST_CELL(0x4f), and slot 0 FUN_1806d30d0 recursively collects AST_ARGUMENT(13) below each admitted cell. The first argument whose name length at +0x58 is zero emits one record and breaks only that cell loop, so each positional instance reports once regardless of its positional-port count. The message concatenates GB18030 fragments as 实例<normalized-cell-name>未使用命名关联端口映射连接; source path +0x1e0 and physical line +0x210 come from the cell and no native column is stored. The native record says Warning while the shipped GJB10157 profiles configure this rule as Error; product follows the selected standard profile and reproduces the predicate, multiplicity, exact text and line-only location. V1.4.254 runs the existing bounded generic syntax/semantic/structure/timing models on expanded Verilog in generic and standard modes. FrontendSourceView retains parsed versus reported coordinate contracts, merges timing before origin conversion, and maps nested model locations without indexing raw text using virtual offsets. Core findings remain available to existing standard translation; macro-generated sequential blocking, combinational nonblocking and defparam clauses have end-to-end regressions. Physical-source standard adapters retain a separately bound and project-resolved model until migrated; this is not full native AST/collector equivalence. V1.4.260 retains internal parsed-occurrence provenance (input root, producer, event ordinal and parsed location) for generic syntax/semantic findings and common expanded rule findings. Standard translation preserves it; actual copies can canonicalize without equating distinct events solely by mapped display location. Legacy untracked producers retain their documented multiplicity boundary. Internal provenance is not serialized into report schemas. V1.4.262 collects design units from immutable expanded roots, retains root-indexed parsed slices, and reuses core project resolution before any origin conversion. Positional-cell and known non-admitted argument-root predicates retain per-cell/per-argument multiplicity. Top port-type and glue checks use the matching parsed tokens and globally resolved inferred roots or the existing unique explicit configured top, rather than a physical-source projection. Any unavailable expanded root prevents top-sensitive inference. Registered-output checks use the same local expanded module/declaration model. All emitted findings receive occurrence identity before final origin mapping.",
       "predicateEvidence": [
         "ev_6659c1428a97450292d463e44400d3a98c8a36293bdf30761102a33f30cffc76",
         "ev_90de243667744365d1adc00c2a5571260bb3e2e2df08f1c6761bebb0f92a38e8",
@@ -3814,7 +3814,15 @@
         "reverse-tools/evidence/t_linter_pass142/repro/macro.sv#sha256=d78fd2ca627f5a8524fcc8edfd5816357b66addfdaadc24563e80123c691b2f3",
         "reverse-tools/evidence/t_linter_pass142/survey_after.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
         "reverse-tools/evidence/t_linter_pass142/survey_before.json#sha256=69086453f86594830e87f2c579388f962e19ef0ed15b5217f87c068971202be2",
-        "reverse-tools/evidence/t_linter_pass142/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
+        "reverse-tools/evidence/t_linter_pass142/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201",
+        "docs/native_rule_recovery_pass144.md",
+        "reverse-tools/evidence/t_linter_pass144/acquisition.json#sha256=446fbe0aafd0cba4b60aabc5e2ff06cb70264e2a792938ca5d917b9258edef53",
+        "reverse-tools/evidence/t_linter_pass144/expanded_port_and_top_rules.patch#sha256=a12dec7723783b767463c0401bc6b734bf30f61026c56ed8c9ae720298e109f8",
+        "reverse-tools/evidence/t_linter_pass144/native_port_and_top_entries.txt#sha256=fa5b0e8471b6f8ef6fde750049dc6906c2fcb914ba340123d543f080ddebc4b0",
+        "reverse-tools/evidence/t_linter_pass144/native_positional_entry.txt#sha256=70781546af5acebf28bf2a80e6bc68d770a67fa6392c4dfe139c0086ef71782d",
+        "reverse-tools/evidence/t_linter_pass144/survey_after.json#sha256=d6f81b4abb9e8d7c2c4dad404389ebf0e80ccbacfb47fb8d98a6381c4a06ab97",
+        "reverse-tools/evidence/t_linter_pass144/survey_before.json#sha256=c84abd17313a82c77f4b9d4ff5e14338f6a60d7395362c65f645159b47a3d00d",
+        "reverse-tools/evidence/t_linter_pass144/survey_recipe.py#sha256=7f34623ff8d9558000be1306a3c7a13f3fe7679bc28682b86199c91d61ca6a2d"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
@@ -3824,7 +3832,8 @@
         "tests/standard_accuracy_tests.cpp",
         "tests/frontend_source_view_tests.cpp",
         "tests/diagnostic_identity_tests.cpp",
-        "tests/frontend_preprocessor_tests.cpp"
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_port_top_fixtures.inc"
       ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.9.html",
@@ -3844,10 +3853,11 @@
           "matched": true
         }
       ],
-      "limitations": "Complete proprietary macro/include/generate cell construction, escaped and non-ASCII normalization, implicit connections, malformed recovery, cell traversal order and the downstream mechanism reconciling the internal Warning record with profile Error remain unresolved. Product uses parsed positional port associations, profile Error and column 1; no alarm remains ManualReviewRequired and full frontend equivalence is not claimed. Expanded core model coverage is bounded by the existing parser/semantic grammar. Standard-specific physical adapters, proprietary lowering/admission, generated scopes, optional frontends and full vendor runtime parity remain unproved. Include/logical/macro positions without text-identity proof use column 1 and offset zero. No finding remains review-required. Full proprietary AST/elaboration, generated/specialized input, complex binding, native runtime equivalence and remaining legacy producer/routing identities remain unproved. The 67-pair candidate survey is not a native oracle: both forms are comment-stripped and flattened, directives excluded, and location-sensitive differences require static review. No finding remains review-required.",
+      "limitations": "Complete proprietary macro/include/generate cell construction, escaped and non-ASCII normalization, implicit connections, malformed recovery, cell traversal order and the downstream mechanism reconciling the internal Warning record with profile Error remain unresolved. Product uses parsed positional port associations, profile Error and column 1; no alarm remains ManualReviewRequired and full frontend equivalence is not claimed. Expanded core model coverage is bounded by the existing parser/semantic grammar. Standard-specific physical adapters, proprietary lowering/admission, generated scopes, optional frontends and full vendor runtime parity remain unproved. Include/logical/macro positions without text-identity proof use column 1 and offset zero. No finding remains review-required. Full proprietary AST/elaboration, generated/specialized input, complex binding, native runtime equivalence and remaining legacy producer/routing identities remain unproved. The 67-pair candidate survey is not a native oracle: both forms are comment-stripped and flattened, directives excluded, and location-sensitive differences require static review. No finding remains review-required. Source-level bounded parser classification, constant folding, generated/specialized cells, complex net/register resolution and native AST equivalence remain unproved. Inferred roots without explicit top remain a product compatibility mode. This pass does not migrate raw physical-line or non-top declaration-initialization exclusion predicates. The 33-pair declaration survey is not a native oracle, and raw/style differences may be legitimate; no finding remains review-required.",
       "expandedCoreInputRelease": "docs/v1_4_254_release.md",
       "expandedCoreInputSource": "src/parser/frontend_source_view.cpp + src/analysis/analyzer.cpp",
-      "diagnosticIdentityRelease": "docs/v1_4_260_release.md"
+      "diagnosticIdentityRelease": "docs/v1_4_260_release.md",
+      "expandedPortTopInputRelease": "docs/v1_4_262_release.md"
     },
     {
       "publicRuleId": "R-3-1",
@@ -3897,19 +3907,31 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native slot 2 FUN_18071a060 admits only AST_CELL(0x4f). FUN_180542990 visits every direct AST_ARGUMENT(13) child of each admitted cell; an empty argument has no first child and is skipped. For each nonempty argument it examines only the first child and emits one Warning when that type is neither AST_CONSTANT(16), AST_IDENTIFIER(19), nor AST_PREFIX(20). There is no first-match break or name deduplication, so multiple invalid arguments on one line retain identical diagnostic multiplicity. File and physical line come from the first child +0x1e0/+0x210 and no column is written. PE bytes at 0x180eef310 decode from GB18030 to the exact fixed message 端口例化时禁止使用表达式. Product mirrors the cell/direct-argument boundary, bounded admitted source roots, per-argument multiplicity, fixed message and line-only location.",
+      "predicate": "Native slot 2 FUN_18071a060 admits only AST_CELL(0x4f). FUN_180542990 visits every direct AST_ARGUMENT(13) child of each admitted cell; an empty argument has no first child and is skipped. For each nonempty argument it examines only the first child and emits one Warning when that type is neither AST_CONSTANT(16), AST_IDENTIFIER(19), nor AST_PREFIX(20). There is no first-match break or name deduplication, so multiple invalid arguments on one line retain identical diagnostic multiplicity. File and physical line come from the first child +0x1e0/+0x210 and no column is written. PE bytes at 0x180eef310 decode from GB18030 to the exact fixed message 端口例化时禁止使用表达式. Product mirrors the cell/direct-argument boundary, bounded admitted source roots, per-argument multiplicity, fixed message and line-only location. V1.4.262 collects design units from immutable expanded roots, retains root-indexed parsed slices, and reuses core project resolution before any origin conversion. Positional-cell and known non-admitted argument-root predicates retain per-cell/per-argument multiplicity. Top port-type and glue checks use the matching parsed tokens and globally resolved inferred roots or the existing unique explicit configured top, rather than a physical-source projection. Any unavailable expanded root prevents top-sensitive inference. Registered-output checks use the same local expanded module/declaration model. All emitted findings receive occurrence identity before final origin mapping.",
       "predicateEvidence": [
         "ev_efbd0c9b79d5a3d8a287fcabac46eb74e69b3fbc052895287945719c4057ea1a",
         "ev_2931001d50d0a817c327e36f2110c5a6b8262d6ef85f7f36049a336d94f9a687",
         "ev_512c915b90a165536016fafbb5a5ded6cfba13c0084ad97b3576b7906ee5547b",
         "reverse-tools/evidence/t_linter_pass64/r3_1_port_actual.txt#sha256=482e63c3ff0f6a1f8a5a8e45a91e1b21c2775ee10ad4b06f8f141c4c7f75744b",
-        "docs/evidence/native_verilog_port_actual_expression_5_3_1_findings.md"
+        "docs/evidence/native_verilog_port_actual_expression_5_3_1_findings.md",
+        "docs/native_rule_recovery_pass144.md",
+        "reverse-tools/evidence/t_linter_pass144/acquisition.json#sha256=446fbe0aafd0cba4b60aabc5e2ff06cb70264e2a792938ca5d917b9258edef53",
+        "reverse-tools/evidence/t_linter_pass144/expanded_port_and_top_rules.patch#sha256=a12dec7723783b767463c0401bc6b734bf30f61026c56ed8c9ae720298e109f8",
+        "reverse-tools/evidence/t_linter_pass144/native_port_and_top_entries.txt#sha256=fa5b0e8471b6f8ef6fde750049dc6906c2fcb914ba340123d543f080ddebc4b0",
+        "reverse-tools/evidence/t_linter_pass144/native_positional_entry.txt#sha256=70781546af5acebf28bf2a80e6bc68d770a67fa6392c4dfe139c0086ef71782d",
+        "reverse-tools/evidence/t_linter_pass144/survey_after.json#sha256=d6f81b4abb9e8d7c2c4dad404389ebf0e80ccbacfb47fb8d98a6381c4a06ab97",
+        "reverse-tools/evidence/t_linter_pass144/survey_before.json#sha256=c84abd17313a82c77f4b9d4ff5e14338f6a60d7395362c65f645159b47a3d00d",
+        "reverse-tools/evidence/t_linter_pass144/survey_recipe.py#sha256=7f34623ff8d9558000be1306a3c7a13f3fe7679bc28682b86199c91d61ca6a2d"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/parser/design_parser.cpp + src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_port_top_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.1.html",
         "sha256": "25264b730d28987a2583d6786edb52e2b5825bf373f360b9b11de743f708cb8e",
@@ -3928,7 +3950,8 @@
           "matched": true
         }
       ],
-      "limitations": "Complete macro/include/generate AST construction, malformed recovery, frontend constant folding, every proprietary source form lowered to AST_PREFIX and global diagnostic ordering remain unknown. Product reports only recognized expression roots and keeps unsupported shapes unresolved; no alarm remains ManualReviewRequired and full proprietary frontend equivalence is not claimed."
+      "limitations": "Complete macro/include/generate AST construction, malformed recovery, frontend constant folding, every proprietary source form lowered to AST_PREFIX and global diagnostic ordering remain unknown. Product reports only recognized expression roots and keeps unsupported shapes unresolved; no alarm remains ManualReviewRequired and full proprietary frontend equivalence is not claimed. Source-level bounded parser classification, constant folding, generated/specialized cells, complex net/register resolution and native AST equivalence remain unproved. Inferred roots without explicit top remain a product compatibility mode. This pass does not migrate raw physical-line or non-top declaration-initialization exclusion predicates. The 33-pair declaration survey is not a native oracle, and raw/style differences may be legitimate; no finding remains review-required.",
+      "expandedPortTopInputRelease": "docs/v1_4_262_release.md"
     },
     {
       "publicRuleId": "R-3-2",
@@ -3978,18 +4001,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Constructor 0x180021d30 installs vtable 0x180eef3d8: selector FUN_1807238a0 admits only AST_MODULE(2), and FUN_180543030 resolves the configured top module, iterates AST_WIRE(6) records, requires input/output byte +0xa0/+0xa1, and emits when any of twelve flags +0xa7/+0xa8/+0x109/+0x29c..+0x29f/+0x2a2..+0x2a6 is set. Parser writer cross-references confirm independent adjacent type flags; packaged examples directly identify wand, wor, tri, integer and time. Every admitted port independently appends a Warning at its physical line with no column and the exact 49-byte GB18030 message 顶层模块的输入输出端口必须只使用reg型和wire型数据. Product preserves the top/direction gates, bounded twelve-type family, fixed message, line-only location and per-port multiplicity.",
+      "predicate": "Constructor 0x180021d30 installs vtable 0x180eef3d8: selector FUN_1807238a0 admits only AST_MODULE(2), and FUN_180543030 resolves the configured top module, iterates AST_WIRE(6) records, requires input/output byte +0xa0/+0xa1, and emits when any of twelve flags +0xa7/+0xa8/+0x109/+0x29c..+0x29f/+0x2a2..+0x2a6 is set. Parser writer cross-references confirm independent adjacent type flags; packaged examples directly identify wand, wor, tri, integer and time. Every admitted port independently appends a Warning at its physical line with no column and the exact 49-byte GB18030 message 顶层模块的输入输出端口必须只使用reg型和wire型数据. Product preserves the top/direction gates, bounded twelve-type family, fixed message, line-only location and per-port multiplicity. V1.4.262 collects design units from immutable expanded roots, retains root-indexed parsed slices, and reuses core project resolution before any origin conversion. Positional-cell and known non-admitted argument-root predicates retain per-cell/per-argument multiplicity. Top port-type and glue checks use the matching parsed tokens and globally resolved inferred roots or the existing unique explicit configured top, rather than a physical-source projection. Any unavailable expanded root prevents top-sensitive inference. Registered-output checks use the same local expanded module/declaration model. All emitted findings receive occurrence identity before final origin mapping.",
       "predicateEvidence": [
         "ev_5da57c31449ffea7cd8cad5c3aa007b65d121a2f6873052df4067356883c0a49",
         "ev_aaa493aac258e6c8e9f4d04fcd2ebeb575f37e5d55e363a21c32a358a3f3965b",
         "reverse-tools/evidence/t_linter_pass65/r3_2_top_port_types.txt",
-        "docs/evidence/native_verilog_top_port_types_5_3_2_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_top_port_types_5_3_2_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass144.md",
+        "reverse-tools/evidence/t_linter_pass144/acquisition.json#sha256=446fbe0aafd0cba4b60aabc5e2ff06cb70264e2a792938ca5d917b9258edef53",
+        "reverse-tools/evidence/t_linter_pass144/expanded_port_and_top_rules.patch#sha256=a12dec7723783b767463c0401bc6b734bf30f61026c56ed8c9ae720298e109f8",
+        "reverse-tools/evidence/t_linter_pass144/native_port_and_top_entries.txt#sha256=fa5b0e8471b6f8ef6fde750049dc6906c2fcb914ba340123d543f080ddebc4b0",
+        "reverse-tools/evidence/t_linter_pass144/native_positional_entry.txt#sha256=70781546af5acebf28bf2a80e6bc68d770a67fa6392c4dfe139c0086ef71782d",
+        "reverse-tools/evidence/t_linter_pass144/survey_after.json#sha256=d6f81b4abb9e8d7c2c4dad404389ebf0e80ccbacfb47fb8d98a6381c4a06ab97",
+        "reverse-tools/evidence/t_linter_pass144/survey_before.json#sha256=c84abd17313a82c77f4b9d4ff5e14338f6a60d7395362c65f645159b47a3d00d",
+        "reverse-tools/evidence/t_linter_pass144/survey_recipe.py#sha256=7f34623ff8d9558000be1306a3c7a13f3fe7679bc28682b86199c91d61ca6a2d"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_port_top_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.2.html",
         "sha256": "cf8c1ce2b015479bb0d32f6b53612f1003a877638dd623813e0356ea41b8b0d1",
@@ -4018,7 +4053,8 @@
           "matched": true
         }
       ],
-      "limitations": "Only five of the twelve native flag meanings are named directly by packaged examples. Parser writer chains support the adjacent supply/tri family used by the product, but the exact one-to-one proprietary field names remain unknown. User-defined SystemVerilog types, interface/modport ports, macro-expanded aliases, malformed declarations and global diagnostic ordering remain unresolved. Explicit top selection is integrated and fails closed on missing or ambiguous names. No finding remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "Only five of the twelve native flag meanings are named directly by packaged examples. Parser writer chains support the adjacent supply/tri family used by the product, but the exact one-to-one proprietary field names remain unknown. User-defined SystemVerilog types, interface/modport ports, macro-expanded aliases, malformed declarations and global diagnostic ordering remain unresolved. Explicit top selection is integrated and fails closed on missing or ambiguous names. No finding remains ManualReviewRequired and full native equivalence is not claimed. Source-level bounded parser classification, constant folding, generated/specialized cells, complex net/register resolution and native AST equivalence remain unproved. Inferred roots without explicit top remain a product compatibility mode. This pass does not migrate raw physical-line or non-top declaration-initialization exclusion predicates. The 33-pair declaration survey is not a native oracle, and raw/style differences may be legitimate; no finding remains review-required.",
+      "expandedPortTopInputRelease": "docs/v1_4_262_release.md"
     },
     {
       "publicRuleId": "A-3-1",
@@ -4100,18 +4136,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Constructor 0x180021dc0 installs final vtable 0x180eef570: selector FUN_1807238a0 admits only AST_MODULE(2), while FUN_1806fbb10 compares the normalized module key with the configured top, recursively gathers AST_ASSIGN(0x4d), AST_ASSIGN_EQ(0x55) and AST_ASSIGN_LE(0x56), reports every procedural assignment, and reports a continuous assignment only when its second child is not AST_IDENTIFIER(0x13). Every gathered node independently appends a Warning at node file/physical line with no column. GB18030 strings and concatenation helpers prove exact text 顶层<normalized-module>包含胶连逻辑<normalized-lhs>. Product preserves the top gate, bounded RHS-root predicate, dynamic text, line-only location, per-node multiplicity and comma-separated net-assignment grain.",
+      "predicate": "Constructor 0x180021dc0 installs final vtable 0x180eef570: selector FUN_1807238a0 admits only AST_MODULE(2), while FUN_1806fbb10 compares the normalized module key with the configured top, recursively gathers AST_ASSIGN(0x4d), AST_ASSIGN_EQ(0x55) and AST_ASSIGN_LE(0x56), reports every procedural assignment, and reports a continuous assignment only when its second child is not AST_IDENTIFIER(0x13). Every gathered node independently appends a Warning at node file/physical line with no column. GB18030 strings and concatenation helpers prove exact text 顶层<normalized-module>包含胶连逻辑<normalized-lhs>. Product preserves the top gate, bounded RHS-root predicate, dynamic text, line-only location, per-node multiplicity and comma-separated net-assignment grain. V1.4.262 collects design units from immutable expanded roots, retains root-indexed parsed slices, and reuses core project resolution before any origin conversion. Positional-cell and known non-admitted argument-root predicates retain per-cell/per-argument multiplicity. Top port-type and glue checks use the matching parsed tokens and globally resolved inferred roots or the existing unique explicit configured top, rather than a physical-source projection. Any unavailable expanded root prevents top-sensitive inference. Registered-output checks use the same local expanded module/declaration model. All emitted findings receive occurrence identity before final origin mapping.",
       "predicateEvidence": [
         "ev_0a46121daec621b5ae294aa176f16861520f38e9ef553edcf3337f53012651e5",
         "ev_aaa493aac258e6c8e9f4d04fcd2ebeb575f37e5d55e363a21c32a358a3f3965b",
         "reverse-tools/evidence/t_linter_pass66/a3_1_top_glue.txt",
-        "docs/evidence/native_verilog_top_glue_5_3_3_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_top_glue_5_3_3_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass144.md",
+        "reverse-tools/evidence/t_linter_pass144/acquisition.json#sha256=446fbe0aafd0cba4b60aabc5e2ff06cb70264e2a792938ca5d917b9258edef53",
+        "reverse-tools/evidence/t_linter_pass144/expanded_port_and_top_rules.patch#sha256=a12dec7723783b767463c0401bc6b734bf30f61026c56ed8c9ae720298e109f8",
+        "reverse-tools/evidence/t_linter_pass144/native_port_and_top_entries.txt#sha256=fa5b0e8471b6f8ef6fde750049dc6906c2fcb914ba340123d543f080ddebc4b0",
+        "reverse-tools/evidence/t_linter_pass144/native_positional_entry.txt#sha256=70781546af5acebf28bf2a80e6bc68d770a67fa6392c4dfe139c0086ef71782d",
+        "reverse-tools/evidence/t_linter_pass144/survey_after.json#sha256=d6f81b4abb9e8d7c2c4dad404389ebf0e80ccbacfb47fb8d98a6381c4a06ab97",
+        "reverse-tools/evidence/t_linter_pass144/survey_before.json#sha256=c84abd17313a82c77f4b9d4ff5e14338f6a60d7395362c65f645159b47a3d00d",
+        "reverse-tools/evidence/t_linter_pass144/survey_recipe.py#sha256=7f34623ff8d9558000be1306a3c7a13f3fe7679bc28682b86199c91d61ca6a2d"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_port_top_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.3.html",
         "sha256": "6546379c321157b9d4c820e4c7153dfbca707653e693e690d683de8130fad9eb",
@@ -4130,7 +4178,8 @@
           "matched": true
         }
       ],
-      "limitations": "AST_IDENTIFIER behavior for all casts/parentheses, generate lowering, task/function-contained assignment admission, macros and malformed-source recovery remain unresolved. Native ordinary-name backslash normalization and exact top existence validation are integrated; exotic escaped/$ and hierarchical identifiers remain bounded by the product lexer. Product admits direct identifiers and bounded identifier selects, reports definite expression roots and procedural assignments, and leaves no-finding results ManualReviewRequired. Full native equivalence is not claimed."
+      "limitations": "AST_IDENTIFIER behavior for all casts/parentheses, generate lowering, task/function-contained assignment admission, macros and malformed-source recovery remain unresolved. Native ordinary-name backslash normalization and exact top existence validation are integrated; exotic escaped/$ and hierarchical identifiers remain bounded by the product lexer. Product admits direct identifiers and bounded identifier selects, reports definite expression roots and procedural assignments, and leaves no-finding results ManualReviewRequired. Full native equivalence is not claimed. Source-level bounded parser classification, constant folding, generated/specialized cells, complex net/register resolution and native AST equivalence remain unproved. Inferred roots without explicit top remain a product compatibility mode. This pass does not migrate raw physical-line or non-top declaration-initialization exclusion predicates. The 33-pair declaration survey is not a native oracle, and raw/style differences may be legitimate; no finding remains review-required.",
+      "expandedPortTopInputRelease": "docs/v1_4_262_release.md"
     },
     {
       "publicRuleId": "A-3-2",
@@ -4292,18 +4341,30 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Constructor 0x180021f70 installs vtables 0x180eef7a8/0x180eef7f0: slot 0 FUN_1807023a0 and selector FUN_180704420. The selector admits AST_ASSIGN(0x4d), AST_CELL(0x4f) and AST_ALWAYS(0x52). FUN_1804e66e0 admits an AST_ALWAYS only when none of its direct children is AST_POSEDGE(0x65) or AST_NEGEDGE(0x66). For every output assignment, the run recursively gathers RHS AST_IDENTIFIER(0x13) nodes and only creates a candidate when at least one resolved WIRE has parser-proven register byte +0xa2 clear. It expands scalar/constant-bit/constant-range targets, keys candidates by file, output name and assignment physical line, sorts bit indices and merges adjacent bits. Full declared-width coverage emits 未寄存的模块输出端口<name>; partial groups append [bit] or [high:low]. Severity is the GB18030 string 警告 and no column is written. Cell-driven outputs and direct registered-source transfers remain clear. Product mirrors this bounded source subset, uses column 1 for native line-only locations and preserves per-line bit-group multiplicity.",
+      "predicate": "Constructor 0x180021f70 installs vtables 0x180eef7a8/0x180eef7f0: slot 0 FUN_1807023a0 and selector FUN_180704420. The selector admits AST_ASSIGN(0x4d), AST_CELL(0x4f) and AST_ALWAYS(0x52). FUN_1804e66e0 admits an AST_ALWAYS only when none of its direct children is AST_POSEDGE(0x65) or AST_NEGEDGE(0x66). For every output assignment, the run recursively gathers RHS AST_IDENTIFIER(0x13) nodes and only creates a candidate when at least one resolved WIRE has parser-proven register byte +0xa2 clear. It expands scalar/constant-bit/constant-range targets, keys candidates by file, output name and assignment physical line, sorts bit indices and merges adjacent bits. Full declared-width coverage emits 未寄存的模块输出端口<name>; partial groups append [bit] or [high:low]. Severity is the GB18030 string 警告 and no column is written. Cell-driven outputs and direct registered-source transfers remain clear. Product mirrors this bounded source subset, uses column 1 for native line-only locations and preserves per-line bit-group multiplicity. V1.4.262 collects design units from immutable expanded roots, retains root-indexed parsed slices, and reuses core project resolution before any origin conversion. Positional-cell and known non-admitted argument-root predicates retain per-cell/per-argument multiplicity. Top port-type and glue checks use the matching parsed tokens and globally resolved inferred roots or the existing unique explicit configured top, rather than a physical-source projection. Any unavailable expanded root prevents top-sensitive inference. Registered-output checks use the same local expanded module/declaration model. All emitted findings receive occurrence identity before final origin mapping.",
       "predicateEvidence": [
         "ev_b5c70dab5cd2580aad460545696268fa8567ca8e10b239ae5ce3c2254bb479a6",
         "ev_774788b2878e063d47b80fc5bed9ebcbbcc8d340b766339c20b94cff92e7144d",
         "reverse-tools/evidence/t_linter_pass68/a3_3_registered_outputs.txt",
-        "docs/evidence/native_verilog_registered_outputs_5_3_5_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_registered_outputs_5_3_5_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass144.md",
+        "reverse-tools/evidence/t_linter_pass144/acquisition.json#sha256=446fbe0aafd0cba4b60aabc5e2ff06cb70264e2a792938ca5d917b9258edef53",
+        "reverse-tools/evidence/t_linter_pass144/expanded_port_and_top_rules.patch#sha256=a12dec7723783b767463c0401bc6b734bf30f61026c56ed8c9ae720298e109f8",
+        "reverse-tools/evidence/t_linter_pass144/native_port_and_top_entries.txt#sha256=fa5b0e8471b6f8ef6fde750049dc6906c2fcb914ba340123d543f080ddebc4b0",
+        "reverse-tools/evidence/t_linter_pass144/native_positional_entry.txt#sha256=70781546af5acebf28bf2a80e6bc68d770a67fa6392c4dfe139c0086ef71782d",
+        "reverse-tools/evidence/t_linter_pass144/survey_after.json#sha256=d6f81b4abb9e8d7c2c4dad404389ebf0e80ccbacfb47fb8d98a6381c4a06ab97",
+        "reverse-tools/evidence/t_linter_pass144/survey_before.json#sha256=c84abd17313a82c77f4b9d4ff5e14338f6a60d7395362c65f645159b47a3d00d",
+        "reverse-tools/evidence/t_linter_pass144/survey_recipe.py#sha256=7f34623ff8d9558000be1306a3c7a13f3fe7679bc28682b86199c91d61ca6a2d"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp",
+        "tests/expanded_port_top_fixtures.inc"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.5.html",
         "sha256": "951f43a0c33d75a77e7eed40a2167075226af5641740a9a015b86428f0e1e944",
@@ -4322,7 +4383,8 @@
           "matched": true
         }
       ],
-      "limitations": "The no-edge process gate, non-register RHS identifier gate, register-byte meaning, exact message/severity/location and constant bit/range grouping are recovered and integrated. Cell port direction resolution, generate/elaboration behavior, compound/concatenated or dynamic left-hand targets, declaration initializers, macro expansion, aliases, unsupported expression lowering and global diagnostic ordering remain unresolved. Product treats explicit SystemVerilog logic declarations as variable/register sources in its bounded adapter; no finding remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "The no-edge process gate, non-register RHS identifier gate, register-byte meaning, exact message/severity/location and constant bit/range grouping are recovered and integrated. Cell port direction resolution, generate/elaboration behavior, compound/concatenated or dynamic left-hand targets, declaration initializers, macro expansion, aliases, unsupported expression lowering and global diagnostic ordering remain unresolved. Product treats explicit SystemVerilog logic declarations as variable/register sources in its bounded adapter; no finding remains ManualReviewRequired and full native equivalence is not claimed. Source-level bounded parser classification, constant folding, generated/specialized cells, complex net/register resolution and native AST equivalence remain unproved. Inferred roots without explicit top remain a product compatibility mode. This pass does not migrate raw physical-line or non-top declaration-initialization exclusion predicates. The 33-pair declaration survey is not a native oracle, and raw/style differences may be legitimate; no finding remains review-required.",
+      "expandedPortTopInputRelease": "docs/v1_4_262_release.md"
     },
     {
       "publicRuleId": "R-4-1",

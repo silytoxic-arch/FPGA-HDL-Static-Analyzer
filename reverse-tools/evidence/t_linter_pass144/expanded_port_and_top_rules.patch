@@ -1,0 +1,321 @@
+diff --git a/src/analysis/analyzer.cpp b/src/analysis/analyzer.cpp
+index 8b35aee..3c0449a 100644
+--- a/src/analysis/analyzer.cpp
++++ b/src/analysis/analyzer.cpp
+@@ -1,5 +1,6 @@
+ #include "analysis/analyzer.h"
+ #include "analysis/timing_model_merge.h"
++#include "analysis/structure_model.h"
+ #include "analysis/rule_catalog.h"
+ #include "analysis/standard_evaluator.h"
+ #include "analysis/standard_profiles.h"
+@@ -923,6 +924,10 @@ std::vector<std::optional<parser::FrontendPreprocessorResult>> prepareFrontendIn
+ 
+ } // namespace
+ 
++void analyzeProjectStructure(AnalysisResult& result,const AnalysisOptions& options) {
++    analyzeStructure(result,options);
++}
++
+ void mergeTimingInfo(AnalysisResult& result, parser::UnitTimingInfo timing) {
+     std::vector<parser::DesignUnitInfo*> matches;
+     for (auto& candidate : result.structure) {
+diff --git a/src/analysis/standard_evaluator.cpp b/src/analysis/standard_evaluator.cpp
+index f1aa1d3..ccdab29 100644
+--- a/src/analysis/standard_evaluator.cpp
++++ b/src/analysis/standard_evaluator.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "analysis/analyzer.h"
+ #include "analysis/timing_model_merge.h"
++#include "analysis/structure_model.h"
+ #include "analysis/standard_profiles.h"
+ #include "parser/design_parser.h"
+ #include "parser/preprocessor.h"
+@@ -13308,6 +13309,61 @@ void checkExpandedControlAndSubprogramRules(AnalysisResult& result,
+     });
+ }
+ 
++void checkExpandedPortAndTopRules(AnalysisResult& result,
++    std::span<const core::SourceFile> sources,const AnalysisOptions& options,
++    const FrontendInputMap& inputs) {
++    AnalysisResult project;
++    std::map<std::size_t,std::pair<std::size_t,std::size_t>> ranges;
++    bool complete=true;
++    for(const auto& source:sources) {
++        if(source.language()!=core::HdlLanguage::Verilog &&
++           source.language()!=core::HdlLanguage::SystemVerilog)continue;
++        const auto found=inputs.find(&source);
++        if(found==inputs.end()||!found->second||!found->second->issues.empty())complete=false;
++    }
++    forExpandedRuleRoots(result,sources,inputs,[&](const ExpandedRuleInput& input) {
++        auto units=parser::parseDesignUnits(input.source);
++        ranges.emplace(input.inputOrdinal,std::pair{project.structure.size(),units.size()});
++        for(auto& unit:units)project.structure.push_back(std::move(unit));
++    });
++    // Reuse core resolution over all roots, rather than treating every
++    // individually expanded file as a top. Generic findings stay in this
++    // private model and are not emitted again as standard diagnostics.
++    if(complete)analyzeProjectStructure(project,options);
++    forExpandedRuleRoots(result,sources,inputs,[&](const ExpandedRuleInput& input) {
++        const auto& source=input.source;
++        const auto tokens=standardTokens(source);
++        const auto [first,size]=ranges.at(input.inputOrdinal);
++        AnalysisResult model;
++        model.structure.assign(project.structure.begin()+static_cast<std::ptrdiff_t>(first),
++            project.structure.begin()+static_cast<std::ptrdiff_t>(first+size));
++        for(const auto& unit:model.structure) {
++            for(const auto& instance:unit.instances) {
++                // Native AST_CELL: one finding per positional cell, and one
++                // per argument whose first child has a known non-admitted
++                // expression root. Empty/unknown connections remain excluded.
++                if(instance.hasPositionalConnections)
++                    emit(model,"GJB10157.5.2.9",source,instance.location.line,1,
++                        "实例"+instance.name+"未使用命名关联端口映射连接");
++                for(const auto& connection:instance.namedConnections)
++                    if(connection.actualExpression)
++                        emit(model,"GJB10157.5.3.1",source,connection.actualLocation.line,1,
++                            "端口例化时禁止使用表达式");
++                for(const auto& connection:instance.positionalConnections)
++                    if(connection.actualExpression)
++                        emit(model,"GJB10157.5.3.1",source,connection.location.line,1,
++                            "端口例化时禁止使用表达式");
++            }
++        }
++        if(complete) {
++            checkTopLevelVerilogPortTypes(model,source,tokens,options);
++            checkTopLevelVerilogGlueLogic(model,source,tokens,options);
++        }
++        checkRegisteredVerilogModuleOutputs(model,source,tokens);
++        for(auto& finding:model.violations)result.violations.push_back(std::move(finding));
++    });
++}
++
+ void directChecks(AnalysisResult& result, const core::SourceFile& source,
+                   std::string_view standardId, const AnalysisOptions& options,
+                   const parser::FrontendPreprocessorResult* expandedFrontend,
+@@ -14789,10 +14845,7 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
+             }
+             checkVerilogFullCaseAttribute(result, preprocessed.source, activeTokens);
+             checkNativeVerilogForbiddenTypes(result, preprocessed.source, activeTokens);
+-            checkTopLevelVerilogPortTypes(result, source, activeTokens, options);
+-            checkTopLevelVerilogGlueLogic(result, source, activeTokens, options);
+             checkNonTopVerilogHierarchyLogic(result, source, activeTokens, options);
+-            checkRegisteredVerilogModuleOutputs(result, source, activeTokens);
+             // Native GJB10157.10.3/.10.4 share the recovered FSM relation
+             // model.  FUN_18050d6e0 reports .10.3 only when its synthetic
+             // `init` relation is absent; FUN_1805138b0 reports .10.4 only for
+@@ -15616,51 +15669,16 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
+                     }
+                 }
+             }
+-            if (instance.hasPositionalConnections) {
++            if (vhdl && instance.hasPositionalConnections) {
+                 // Native VHDL 4.1.a helper FUN_180779190 recursively collects
+                 // association containers of type 0xa5. Slot 0 FUN_180778a50
+                 // inspects their direct children, accepts type 0x8b as named,
+                 // and emits at the first other child before breaking. Thus a
+                 // mixed or positional instance produces at most one finding.
+                 // ev_b5f39d3c2222897018de21db1dddbd6a429f292f203f844aa6413c58c004bb07
+-                // Verilog 5.2.9 slot 1 admits AST_CELL(0x4f). Slot 0 then
+-                // recursively checks that cell's AST_ARGUMENT descendants and
+-                // stops after the first empty argument name, so every
+-                // positional cell emits once (not once per design unit). The
+-                // native record uses the cell name/source/physical line and
+-                // has no column.
+-                // ev_2931001d50d0a817c327e36f2110c5a6b8262d6ef85f7f36049a336d94f9a687
+-                // ev_2148b633a698afcb26c5e94d994d52969dc623bbcd931daae04a4f0fa1f1b67c
+-                emit(result, vhdl ? "GJB9765.4.1.a" : "GJB10157.5.2.9",
+-                     source, instance.location.line,
+-                     vhdl ? instance.location.column : 1,
+-                     vhdl ? "实例使用了位置端口映射：" + instance.name
+-                          : "实例" + instance.name + "未使用命名关联端口映射连接");
+-            }
+-            if (!vhdl) {
+-                // Native 5.3.1 slot 2 admits AST_CELL(0x4f). Its run examines
+-                // every direct AST_ARGUMENT(13) child of each admitted cell
+-                // and reports independently when that argument's first child
+-                // is not AST_CONSTANT(16), AST_IDENTIFIER(19), or
+-                // AST_PREFIX(20). Source and physical line come from the first
+-                // child; the record has no column and uses one fixed message.
+-                // Our parser marks only source expressions with a known
+-                // non-admitted root; unknown syntax stays under review.
+-                // ev_efbd0c9b79d5a3d8a287fcabac46eb74e69b3fbc052895287945719c4057ea1a
+-                // ev_2931001d50d0a817c327e36f2110c5a6b8262d6ef85f7f36049a336d94f9a687
+-                // docs/evidence/native_verilog_port_actual_expression_5_3_1_findings.md
+-                for (const auto& connection : instance.namedConnections) {
+-                    if (!connection.actualExpression) continue;
+-                    emit(result, "GJB10157.5.3.1", source,
+-                         connection.actualLocation.line, 1,
+-                         "端口例化时禁止使用表达式");
+-                }
+-                for (const auto& connection : instance.positionalConnections) {
+-                    if (!connection.actualExpression) continue;
+-                    emit(result, "GJB10157.5.3.1", source,
+-                         connection.location.line, 1,
+-                         "端口例化时禁止使用表达式");
+-                }
++                emit(result, "GJB9765.4.1.a", source, instance.location.line,
++                     instance.location.column,
++                     "实例使用了位置端口映射：" + instance.name);
+             }
+         }
+         std::set<std::string> checkedVhdlClockNames;
+@@ -17670,6 +17688,8 @@ static void evaluateStandardProfile(AnalysisResult& result,
+         checkExpandedClockAndResetRules(result,sources,options,frontendBySource);
+     if (profile->id == "GJB10157-2021")
+         checkExpandedControlAndSubprogramRules(result,sources,options,frontendBySource);
++    if (profile->id == "GJB10157-2021")
++        checkExpandedPortAndTopRules(result,sources,options,frontendBySource);
+     if (profile->id == "GJB10157-2021")
+         checkNativeVerilogParameterReuse(result, sources, options,frontendBySource);
+     if (profile->id == "GJB10157-2021")
+diff --git a/tests/frontend_preprocessor_tests.cpp b/tests/frontend_preprocessor_tests.cpp
+index fe3ec8e..ad48c64 100644
+--- a/tests/frontend_preprocessor_tests.cpp
++++ b/tests/frontend_preprocessor_tests.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include "expanded_clock_reset_fixtures.inc"
+ #include "expanded_semantic_rule_fixtures.inc"
++#include "expanded_port_top_fixtures.inc"
+ 
+ int main() {
+     using namespace fpga;
+@@ -764,6 +765,100 @@ int main() {
+         check(count(lint("`define WHOLE "+code+"\n`WHOLE\n"),"GJB10157.9.3.4")==expected,
+             "macro FOR first-test keeps unknown bounds unresolved");
+     }
++
++    for(const auto& fixture:PortTopFixtures) {
++        const std::string code=fixture.code;
++        const auto literal=lint(code+"\n");
++        const auto macro=lint("`define WHOLE "+code+"\n`WHOLE\n");
++        const auto nested=lint("`define ID(x) x\n`define WHOLE "+code+"\n`ID(`WHOLE)\n");
++        if(count(literal,fixture.clause)!=fixture.count||count(macro,fixture.clause)!=fixture.count)
++            std::cerr<<"port/top fixture "<<fixture.clause<<" expected "<<fixture.count<<" literal "<<count(literal,fixture.clause)<<" macro "<<count(macro,fixture.clause)<<'\n';
++        check(count(literal,fixture.clause)==fixture.count,"port/top literal bounded predicate");
++        check(count(macro,fixture.clause)==fixture.count,"port/top whole macro uses parsed root");
++        check(count(nested,fixture.clause)==fixture.count,"port/top nested macro uses parsed root");
++        for(const auto& v:macro.violations)if(v.ruleId==fixture.clause)
++            check(v.file==root&&v.line==2&&v.column==1&&v.identity.has_value(),
++                "port/top findings retain distinct events at macro origin");
++        {std::ofstream f(base/"port_top_body.vh");f<<code<<'\n';}
++        const auto included=lint("`include \"port_top_body.vh\"\n");
++        check(count(included,fixture.clause)==fixture.count,"port/top included design uses consumed source");
++        for(const auto& v:included.violations)if(v.ruleId==fixture.clause)
++            check(v.file==base/"port_top_body.vh"&&v.line==1&&v.identity.has_value(),
++                "port/top included diagnostics refer to header source");
++        check(count(lint("`ifdef NEVER_DEFINED\n"+code+"\n`endif\n"),fixture.clause)==0,
++            "inactive port/top designs are excluded");
++    }
++    const std::string graphTop="module top_scope(input a,b,output y);child_scope u(.a(a),.b(b),.y(y));endmodule";
++    const std::string graphChild="module child_scope(input tri a,input b,output y);assign y=a&b;endmodule";
++    const std::string graphOrphan="module orphan_scope(input a,b,output y);assign y=a|b;endmodule";
++    for(bool macro:{false,true}) {
++        const auto form=[&](const std::string& text) {return macro?"`define WHOLE "+text+"\n`WHOLE\n":text+"\n";};
++        const std::vector<core::SourceFile> pair{
++            {root,core::HdlLanguage::SystemVerilog,form(graphTop)},
++            {base/"child.sv",core::HdlLanguage::SystemVerilog,form(graphChild)}};
++        analysis::AnalysisOptions options;options.standardId="GJB10157-2021";
++        auto graph=analysis::Analyzer(options).analyzeSources(pair);
++        check(count(graph,"GJB10157.5.3.2")==0&&count(graph,"GJB10157.5.3.3")==0,
++            "global inferred roots exclude a child in a separate expanded file");
++        check(count(graph,"GJB10157.5.3.5")==1,"unregistered output uses matching child parsed model");
++        for(const auto& selected:std::vector<std::string>{"child_scope","\\child_scope"}) {
++            options.topModule=selected;graph=analysis::Analyzer(options).analyzeSources(pair);
++            check(graph.errors.empty()&&count(graph,"GJB10157.5.3.2")==1&&count(graph,"GJB10157.5.3.3")==1,
++                "explicit selected top preserves native normalized-name semantics");
++            for(const auto& v:graph.violations)if(v.ruleId=="GJB10157.5.3.2"||v.ruleId=="GJB10157.5.3.3")
++                check(v.file==base/"child.sv"&&v.line==(macro?2:1)&&v.identity.has_value(),
++                    "selected child top reports on its own root origin");
++        }
++        auto triple=pair;triple.emplace_back(base/"orphan.sv",core::HdlLanguage::SystemVerilog,form(graphOrphan));
++        options.topModule.reset();graph=analysis::Analyzer(options).analyzeSources(triple);
++        check(count(graph,"GJB10157.5.3.3")==1,"disconnected root remains inferred top across full expanded project");
++        options.topModule="top_scope";graph=analysis::Analyzer(options).analyzeSources(triple);
++        check(count(graph,"GJB10157.5.3.3")==0,"explicit top selection excludes a disconnected graph root");
++        options.topModule="missing_scope";graph=analysis::Analyzer(options).analyzeSources(pair);
++        check(!graph.errors.empty()&&count(graph,"GJB10157.5.3.2")==0&&count(graph,"GJB10157.5.3.3")==0,
++            "missing selected top fails closed before native top rules");
++        auto duplicate=pair;duplicate.emplace_back(base/"duplicate.sv",core::HdlLanguage::SystemVerilog,form(graphChild));
++        options.topModule="child_scope";graph=analysis::Analyzer(options).analyzeSources(duplicate);
++        check(!graph.errors.empty()&&count(graph,"GJB10157.5.3.2")==0,
++            "ambiguous expanded selected top cannot establish native top predicate");
++        options.topModule.reset();auto unavailable=pair;
++        unavailable.emplace_back(base/"unavailable.sv",core::HdlLanguage::SystemVerilog,"`include \"absent.vh\"\n");
++        graph=analysis::Analyzer(options).analyzeSources(unavailable);
++        check(count(graph,"GJB10157.5.3.2")==0&&count(graph,"GJB10157.5.3.3")==0,
++            "unavailable expanded root cannot prove complete inferred-top selection");
++    }
++    const std::string exprBody="leaf_scope first(.a(~a),.b(a+b),.y(y));leaf_scope second(a,b,y);";
++    const std::string exprOwner="module expr_scope(input a,b,output y);\n";
++    {std::ofstream f(base/"actuals.vh");f<<exprBody<<'\n';}
++    auto actuals=lint(exprOwner+"`include \"actuals.vh\"\nendmodule\n");
++    check(count(actuals,"GJB10157.5.3.1")==2&&count(actuals,"GJB10157.5.2.9")==1,
++        "included fragment retains each non-admitted actual and each positional cell");
++    for(const auto& v:actuals.violations)if(v.ruleId=="GJB10157.5.3.1"||v.ruleId=="GJB10157.5.2.9")
++        check(v.file==base/"actuals.vh"&&v.line==1&&v.identity.has_value(),
++            "included instance fragment diagnostic uses native actual source origin");
++    actuals=lint(exprOwner+"leaf_scope u(.a(a),.b(1'b0),.c(a[0]),.d(),.y(y));\nendmodule\n");
++    check(count(actuals,"GJB10157.5.3.1")==0&&count(actuals,"GJB10157.5.2.9")==0,
++        "constants identifiers selects and empty named actuals remain admitted");
++
++    analysis::AnalysisOptions partialOptions;partialOptions.standardId="GJB10157-2021";
++    const std::string knownActual="module known_actual(input a,output y);leaf_scope u(.a(~a),.y(y));endmodule";
++    auto partial=analysis::Analyzer(partialOptions).analyzeSources({
++        {root,core::HdlLanguage::SystemVerilog,"`define WHOLE "+knownActual+"\n`WHOLE\n"},
++        {base/"missing_root.sv",core::HdlLanguage::SystemVerilog,"`include \"no_such_header.vh\"\n"}});
++    check(count(partial,"GJB10157.5.3.1")==1,
++        "unavailable independent root does not suppress proven local argument expression");
++    const std::string secondActual="module second_actual(input a,output y);leaf_scope u(.a(~a),.y(y));endmodule";
++    const auto samePathActuals=analysis::Analyzer(partialOptions).analyzeSources({
++        {root,core::HdlLanguage::SystemVerilog,"`define WHOLE "+knownActual+"\n`WHOLE\n"},
++        {root,core::HdlLanguage::SystemVerilog,"`define WHOLE "+secondActual+"\n`WHOLE\n"}});
++    check(count(samePathActuals,"GJB10157.5.3.1")==2,
++        "same-path roots retain separate argument events without cross-root duplication");
++    std::vector<std::size_t> actualOrdinals;
++    for(const auto& v:samePathActuals.violations)if(v.ruleId=="GJB10157.5.3.1"&&v.identity)
++        actualOrdinals.push_back(v.identity->inputOrdinal);
++    std::sort(actualOrdinals.begin(),actualOrdinals.end());
++    check(actualOrdinals==std::vector<std::size_t>{0,1},
++        "parsed root ordinal distinguishes identical display locations across inputs");
+     std::cout<<checks<<" checks, "<<failures<<" failures\n";
+     return failures?1:0;
+ }
+diff --git a/src/analysis/structure_model.h b/src/analysis/structure_model.h
+new file mode 100644
+index 0000000..c5cc48e
+--- /dev/null
++++ b/src/analysis/structure_model.h
+@@ -0,0 +1,8 @@
++#pragma once
++namespace fpga::analysis {
++struct AnalysisResult;
++struct AnalysisOptions;
++// Resolve one complete parsed project before converting report origins.
++// Uses the same binding and inferred-root semantics as core analysis.
++void analyzeProjectStructure(AnalysisResult& result,const AnalysisOptions& options);
++}
+diff --git a/tests/expanded_port_top_fixtures.inc b/tests/expanded_port_top_fixtures.inc
+new file mode 100644
+index 0000000..057442b
+--- /dev/null
++++ b/tests/expanded_port_top_fixtures.inc
+@@ -0,0 +1,16 @@
++// Attachment-derived bounded examples, not vendor runtime observations.
++struct PortTopFixture {const char* clause;const char* code;int count;};
++static const PortTopFixture PortTopFixtures[]{
++    {"GJB10157.5.2.9",R"PORTTOP(module utest_GJB_R_2_9_ecode1 (        input              CLK        ,         input              A          ,         input      [4:0]   B          ,                                    output reg         C          ,        output     [4:0]   D          ,         output             E );     always @(posedge CLK) begin : label_alws    C <= A;   end   my_int_module u_my_int_module1    (  A, C,   E );     my_int_module2 u_my_int_module2    (  A   );    endmodule)PORTTOP",2},
++    {"GJB10157.5.3.1",R"PORTTOP(module utest_GJB_R_3_1_ecode (        input  CLK , 							         input  A1  ,         input  B1  ,         output C1  ,         output C2     );      my_block1 u_my_block1 (  .CLK       (CLK    ),    .DATAIN1   (A1 | B1),    .DATAIN2   (A1 ^ B1),    .DATAOUT1  (C1     )    );      my_block2 u_my_block2 (CLK, ~A1, C2);                      endmodule)PORTTOP",3},
++    {"GJB10157.5.3.2",R"PORTTOP(module utest_GJB_R_3_2_ecode1 (      input        CLK            ,        input   wire RST            ,        input   wand A              ,          input   wand [3:0] A_ARR    ,           input   wor  B              ,          input   tri  B2             ,           input   tri  B3, B4         ,           input   [1:0] COND          ,       output  reg C, C1           ,        output  integer D           ,          input   E1          ,         input   E2          ,        output  time    F                 );    wire my_logic ;      always @(posedge RST or posedge CLK) begin : sync_proc  if (RST==1'b1)    begin     C <= 1'b0;     D = 32'd5;      C1 <= 1'b1;   end   else   begin     C  <= B;     C1 <= E1 | E2;   end  end     endmodule)PORTTOP",8},
++    {"GJB10157.5.3.2",R"PORTTOP(module utest_GJB_R_3_2_ecode2 (      CLK            ,        RST            ,        A              ,      A_ARR          ,            B              ,      B2             ,       B3, B4         ,       COND            ,       C, C1           ,        D           ,       E1          ,       E2          ,       F              );         input        CLK            ;        input   wire RST            ;        input   wand A              ;          input   wand [3:0] A_ARR    ;          input   wor  B              ;          input   tri  B2             ;          input   tri  B3, B4         ;          input   [1:0] COND          ;       output  reg C, C1           ;       output  integer D           ;          input   E1          ;        input   E2          ;        output  time    F           ;           wire my_logic ;      always @(posedge RST or posedge CLK) begin : sync_proc  if (RST==1'b1)    begin     C <= 1'b0;     D = 32'd5;      C1 <= 1'b1;   end   else   begin     C  <= B;     C1 <= E1 | E2;   end  end     endmodule)PORTTOP",8},
++    {"GJB10157.5.3.3",R"PORTTOP(module utest_GJB_A_3_1_ecode1 (     input   CLK          ,        	input   IN1          ,   	input   IN2          ,       output  OUT1         ,       output  OUT2         ,       output  reg OUT3         ,       output  OUT4             );      my_module1 u_my_module1 (  .CLK  (CLK),  .IN1  (IN1),   .OUT1 (OUT1)  );    my_bb u_my_bb (  .CLK  (CLK),  .IN1  (IN1),   .OUT1 (OUT2)  );    always @(posedge CLK) begin : my_alws  OUT3 <= IN1;                end     assign OUT4 = IN1 & IN2;       endmodule)PORTTOP",2},
++    {"GJB10157.5.3.5",R"PORTTOP(module utest_GJB_A_3_3_ecode1 #(   P_MY_SIZE = 4'd8 ) (     input    CLK   ,       input    ARST  ,                              input [P_MY_SIZE-1:0]   A1    ,       input [P_MY_SIZE-1:0]   A2    ,       input [P_MY_SIZE-1:0]   A3    ,       input [P_MY_SIZE-1:0]   B     ,                             output   C1         ,     output   C2         ,     output   C3         ,     output   C4         ,     output   C5          );      reg int1;         assign C1 = A1[0];                       assign C2 = A1[0] & A2[0];               always @(posedge CLK) begin : my_proc_ecode1    if (A1[5]==1'b1)       int1 <= 1'b0;    else              int1 <= A1[2];  end    assign C3 = int1 & B[0];                 my_bb u_my_bb (   .OUT1(C5)                           );   endmodule)PORTTOP",3},
++    {"GJB10157.5.2.9",R"PORTTOP(module utest_GJB_R_2_9_ccode1 (        input              CLK        ,         input              A          ,         input      [4:0]   B          ,                                    output reg         C          ,        output     [4:0]   D          ,         output             E );     always @(posedge CLK) begin : label_alws    C <= A;   end   my_int_module u_my_int_module1 (  .P_IN1 (A),    .P_IN2 (C),    .P_OUT (E)    );     my_int_module2 u_my_int_module2 (  .P_IN1 (A)   );    endmodule)PORTTOP",0},
++    {"GJB10157.5.3.1",R"PORTTOP(module utest_GJB_R_3_1_ccode (        input  CLK , 							         input  A1  ,         input  B1  ,         output C1  ,         output C2     );      my_block1 u_my_block1 (  .CLK       (CLK),    .DATAIN1   (A1 ),    .DATAIN2   (B1 ),    .DATAOUT1  (C1 )    );      my_block2 u_my_block2 (CLK, A1, C2);                     endmodule)PORTTOP",0},
++    {"GJB10157.5.3.2",R"PORTTOP(module utest_GJB_R_3_2_ccode1 (      input        CLK            ,        input   wire RST            ,        input     A              ,       input     [3:0] A_ARR    ,        input      B              ,       input      B2             ,        input      B3, B4         ,        input   [1:0] COND          ,       output  reg C, C1           ,        output  reg  D           ,       input     E1          ,       input     E2          ,       output       F          );    wire my_logic ;      always @(posedge RST or posedge CLK) begin : sync_proc  if (RST==1'b1)    begin     C <= 1'b0;     D <= 1'b0;      C1 <= 1'b1;   end   else   begin     C  <= B;     C1 <= E1 | E2;   end  end     endmodule)PORTTOP",0},
++    {"GJB10157.5.3.2",R"PORTTOP(module utest_GJB_R_3_2_ccode2 (      CLK            ,        RST            ,        A              ,       A_ARR          ,             B              ,       B2             ,        B3, B4         ,        COND            ,       C, C1           ,        D           ,      E1          ,      E2          ,      F             );         input        CLK            ;        input   wire RST            ;        input    A              ;       input    [3:0] A_ARR    ;       input     B              ;      input     B2             ;      input     B3, B4         ;      input   [1:0] COND          ;       output  reg C, C1           ;       output reg  D           ;      input    E1          ;       input    E2          ;       output      F           ;        wire my_logic ;      always @(posedge RST or posedge CLK) begin : sync_proc  if (RST==1'b1)    begin     C <= 1'b0;     D <=  1'b0;      C1 <= 1'b1;   end   else   begin     C  <= B;     C1 <= E1 | E2;   end  end     endmodule)PORTTOP",0},
++    {"GJB10157.5.3.3",R"PORTTOP(module utest_GJB_A_3_1_ccode1 (     input   CLK          ,        	input   IN1          ,   	input   IN2          ,       output  OUT1         ,       output  OUT2         ,       output  OUT3         ,       output  OUT4             );      my_module1 u_my_module1 (  .CLK  (CLK),  .IN1  (IN1),   .OUT1 (OUT1)  );    my_bb u_my_bb (  .CLK  (CLK),  .IN1  (IN1),   .OUT1 (OUT2)  );   assign OUT4 = IN2;    endmodule)PORTTOP",0},
++    {"GJB10157.5.3.5",R"PORTTOP(module utest_GJB_A_3_3_ccode1 #(   P_MY_SIZE = 4'd8 ) (     input    CLK   ,       input    ARST  ,                              input [P_MY_SIZE-1:0]   A1    ,       input [P_MY_SIZE-1:0]   A2    ,       input [P_MY_SIZE-1:0]   A3    ,       input [P_MY_SIZE-1:0]   B     ,                             output reg  C1         ,     output reg  C2         ,     output reg  C3         ,     output   C4         ,     output   C5          );     reg int1;          always @(posedge CLK) begin : my_proc_ecode1    if (A1[5]==1'b1)       int1 <= 1'b0;    else              int1 <= A1[2];  	     C1 <= A1[0];     C2 <= A1[0] & A2[0];   C3 <= int1 & B[0]; 	  	  end       my_bb u_my_bb (   .OUT1(C5) );   endmodule)PORTTOP",0},
++};

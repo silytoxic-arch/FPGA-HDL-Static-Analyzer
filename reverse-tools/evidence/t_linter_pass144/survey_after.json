@@ -1,0 +1,880 @@
+{
+  "version": "1.4.262",
+  "boundary": "Product candidate survey only: explicit comments removed, source flattened before both forms, preprocessor-bearing examples excluded. Counts may legitimately differ for native source-line predicates; every difference requires static review. Not vendor execution or a conformance oracle.",
+  "summary": {
+    "admittedPairs": 33,
+    "sameCount": 23,
+    "differentCount": 10,
+    "skipped": {
+      "no_flattened_positive_or_pp_issue": 1,
+      "directives_or_unflattenable": 2
+    }
+  },
+  "rows": [
+    {
+      "clause": "GJB10157.5.1.1",
+      "ruleId": "A-1-1",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.1.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.1.1",
+      "ruleId": "A-1-1",
+      "example": 2,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.1.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.1.1",
+      "ruleId": "A-1-1",
+      "example": 4,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.1.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.1.1",
+      "ruleId": "A-1-1",
+      "example": 6,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.1.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.1.1",
+      "ruleId": "A-1-1",
+      "example": 8,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.1.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 1,
+        "messages": [
+          "产品默认文件头模板缺少文件名、作者、功能描述或修改记录字段（非厂商默认策略）"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.1.2",
+      "ruleId": "A-1-2",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.2.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "建议同一层次的所有语句左端对齐"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.1.4",
+      "ruleId": "A-1-4",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.4.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "建议每行字符数小于80个"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.1.5",
+      "ruleId": "A-1-5",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.5.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "端口列表应按照“时钟、复位、输入、输出、双向端口”的顺序描述"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.1.6",
+      "ruleId": "A-1-6",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.6.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "一行中不止一个信号赋值语句"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.1.7",
+      "ruleId": "A-1-7",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.7.html",
+      "literal": {
+        "count": 45,
+        "messages": [
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明",
+          "一行中存在多个端口声明"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.1.8",
+      "ruleId": "A-1-8",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.1.8.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "该工程代码注释率小于20%"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 1,
+        "messages": [
+          "该工程代码注释率小于20%"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.1",
+      "ruleId": "R-2-1",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.1.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "1_B1命名必须以字母开始"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 1,
+        "messages": [
+          "1_B1命名必须以字母开始"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.10",
+      "ruleId": "R-2-10",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.10.html",
+      "literal": {
+        "count": 2,
+        "messages": [
+          "禁止顶层的输入管脚my_sig1悬空",
+          "禁止顶层的输入管脚my_sig2悬空"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 2,
+        "messages": [
+          "禁止顶层的输入管脚my_sig1悬空",
+          "禁止顶层的输入管脚my_sig2悬空"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.11",
+      "ruleId": "A-2-1",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.11.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "模块名dummy与文件名source不匹配."
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.2.12",
+      "ruleId": "A-2-2",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.12.html",
+      "literal": {
+        "count": 2,
+        "messages": [
+          "a:建议命名长度在2到32个字符之间",
+          "b:建议命名长度在2到32个字符之间"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 2,
+        "messages": [
+          "a:建议命名长度在2到32个字符之间",
+          "b:建议命名长度在2到32个字符之间"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.13",
+      "ruleId": "A-2-3",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.13.html",
+      "literal": {
+        "count": 3,
+        "messages": [
+          "时钟信号my_ck1命名应采用“clk_x”或者“Clk_X”,其中“x”代表特定含义的时钟频率",
+          "时钟信号my_ck3命名应采用“clk_x”或者“Clk_X”,其中“x”代表特定含义的时钟频率",
+          "时钟信号my_own_ck命名应采用“clk_x”或者“Clk_X”,其中“x”代表特定含义的时钟频率"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.2.14",
+      "ruleId": "A-2-4",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.14.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "复位信号my_rst1命名应采用“RST_X”、“Reset_X”、“rst_x”或者“reset_x”，其中“x”为“p”时代表高电平复位，“x”为“n”时代表低电平复位"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.2.15",
+      "ruleId": "A-2-5",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.15.html",
+      "literal": {
+        "count": 3,
+        "messages": [
+          "OUT:建议变量的命名中字母全部采用小写或者仅首字母大写",
+          "RST:建议变量的命名中字母全部采用小写或者仅首字母大写",
+          "data:建议常量的命名中字母全部采用大写"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 3,
+        "messages": [
+          "OUT:建议变量的命名中字母全部采用小写或者仅首字母大写",
+          "RST:建议变量的命名中字母全部采用小写或者仅首字母大写",
+          "data:建议常量的命名中字母全部采用大写"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.16",
+      "ruleId": "A-2-6",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.16.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "禁止使用defparam语句"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 1,
+        "messages": [
+          "禁止使用defparam语句"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.17",
+      "ruleId": "A-2-7",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.17.html",
+      "literal": {
+        "count": 2,
+        "messages": [
+          "参数DATA1有mod1.DATA1同名",
+          "参数DATA1有mod1.DATA1同名"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 3
+      },
+      "macro": {
+        "count": 2,
+        "messages": [
+          "参数DATA1有mod1.DATA1同名",
+          "参数DATA1有mod1.DATA1同名"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 3
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.18",
+      "ruleId": "A-2-8",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.18.html",
+      "literal": {
+        "count": 4,
+        "messages": [
+          "冗余的端口",
+          "冗余的端口",
+          "冗余的内部信号",
+          "冗余的内部信号"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 4,
+        "messages": [
+          "冗余的内部信号",
+          "冗余的内部信号",
+          "冗余的端口",
+          "冗余的端口"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.2",
+      "ruleId": "R-2-2",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.2.html",
+      "literal": {
+        "count": 5,
+        "messages": [
+          "B1_:禁止命名末尾使用\"_\"",
+          "C1_:禁止命名末尾使用\"_\"",
+          "C2__2_:禁止命名中使用连续的\"__\"",
+          "my_wire__:禁止命名中使用连续的\"__\"",
+          "utest_GJB_R_2_2__ecode1:禁止命名中使用连续的\"__\""
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 5,
+        "messages": [
+          "B1_:禁止命名末尾使用\"_\"",
+          "C1_:禁止命名末尾使用\"_\"",
+          "C2__2_:禁止命名中使用连续的\"__\"",
+          "my_wire__:禁止命名中使用连续的\"__\"",
+          "utest_GJB_R_2_2__ecode1:禁止命名中使用连续的\"__\""
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.3",
+      "ruleId": "R-2-3",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.3.html",
+      "literal": {
+        "count": 7,
+        "messages": [
+          "禁止使用VHDL关键字同名的elsif",
+          "禁止使用VHDL关键字同名的entity",
+          "禁止使用VHDL关键字同名的in",
+          "禁止使用VHDL关键字同名的library",
+          "禁止使用VHDL关键字同名的out",
+          "禁止使用VHDL关键字同名的process",
+          "禁止使用VHDL关键字同名的to"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 7,
+        "messages": [
+          "禁止使用VHDL关键字同名的elsif",
+          "禁止使用VHDL关键字同名的entity",
+          "禁止使用VHDL关键字同名的in",
+          "禁止使用VHDL关键字同名的library",
+          "禁止使用VHDL关键字同名的out",
+          "禁止使用VHDL关键字同名的process",
+          "禁止使用VHDL关键字同名的to"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.4",
+      "ruleId": "R-2-4",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.4.html",
+      "literal": {
+        "count": 2,
+        "messages": [
+          "禁止使用VDD命名",
+          "禁止使用VREF命名"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 2,
+        "messages": [
+          "禁止使用VDD命名",
+          "禁止使用VREF命名"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.5",
+      "ruleId": "R-2-5",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.5.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "在源文件中找到多个模块:utest_GJB_R_2_5_ecode1,second_module."
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 2
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 2
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.2.6",
+      "ruleId": "R-2-6",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.6.html",
+      "literal": {
+        "count": 2,
+        "messages": [
+          "禁止仅使用大小写区分命名a_in_1和A_IN_1",
+          "禁止仅使用大小写区分命名mysig和MySig"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 2,
+        "messages": [
+          "禁止仅使用大小写区分命名a_in_1和A_IN_1",
+          "禁止仅使用大小写区分命名mysig和MySig"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.2.9",
+      "ruleId": "R-2-9",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.2.9.html",
+      "literal": {
+        "count": 2,
+        "messages": [
+          "实例u_my_int_module1未使用命名关联端口映射连接",
+          "实例u_my_int_module2未使用命名关联端口映射连接"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 2,
+        "messages": [
+          "实例u_my_int_module1未使用命名关联端口映射连接",
+          "实例u_my_int_module2未使用命名关联端口映射连接"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.3.1",
+      "ruleId": "R-3-1",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.1.html",
+      "literal": {
+        "count": 3,
+        "messages": [
+          "端口例化时禁止使用表达式",
+          "端口例化时禁止使用表达式",
+          "端口例化时禁止使用表达式"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 3,
+        "messages": [
+          "端口例化时禁止使用表达式",
+          "端口例化时禁止使用表达式",
+          "端口例化时禁止使用表达式"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.3.2",
+      "ruleId": "R-3-2",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.2.html",
+      "literal": {
+        "count": 8,
+        "messages": [
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 8,
+        "messages": [
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.3.2",
+      "ruleId": "R-3-2",
+      "example": 2,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.2.html",
+      "literal": {
+        "count": 8,
+        "messages": [
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 8,
+        "messages": [
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据",
+          "顶层模块的输入输出端口必须只使用reg型和wire型数据"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.3.3",
+      "ruleId": "A-3-1",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.3.html",
+      "literal": {
+        "count": 2,
+        "messages": [
+          "顶层utest_GJB_A_3_1_ecode1包含胶连逻辑OUT3",
+          "顶层utest_GJB_A_3_1_ecode1包含胶连逻辑OUT4"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 2,
+        "messages": [
+          "顶层utest_GJB_A_3_1_ecode1包含胶连逻辑OUT3",
+          "顶层utest_GJB_A_3_1_ecode1包含胶连逻辑OUT4"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    },
+    {
+      "clause": "GJB10157.5.3.4",
+      "ruleId": "A-3-2",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.4.html",
+      "literal": {
+        "count": 1,
+        "messages": [
+          "除顶层模块外，上层模块建议仅包含子模块的例化."
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 3
+      },
+      "macro": {
+        "count": 0,
+        "messages": [],
+        "preprocessorIssues": 0,
+        "designUnits": 3
+      },
+      "sameCount": false
+    },
+    {
+      "clause": "GJB10157.5.3.5",
+      "ruleId": "A-3-3",
+      "example": 0,
+      "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.5.html",
+      "literal": {
+        "count": 3,
+        "messages": [
+          "未寄存的模块输出端口C1",
+          "未寄存的模块输出端口C2",
+          "未寄存的模块输出端口C3"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "macro": {
+        "count": 3,
+        "messages": [
+          "未寄存的模块输出端口C1",
+          "未寄存的模块输出端口C2",
+          "未寄存的模块输出端口C3"
+        ],
+        "preprocessorIssues": 0,
+        "designUnits": 1
+      },
+      "sameCount": true
+    }
+  ]
+}

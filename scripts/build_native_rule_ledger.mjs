@@ -1263,6 +1263,14 @@ for(const clause of expandedControlClauses) {
   row.limitations += ' This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.';
   row.evidence.push('docs/native_rule_recovery_pass143.md', ...["reverse-tools/evidence/t_linter_pass143/acquisition.json#sha256=b04cb79c9dd1277bff8cc40f66142a303d9e96c4b13ed6c2f5557455f6580956", "reverse-tools/evidence/t_linter_pass143/expanded_control_rules.patch#sha256=d0cb43da8717de96ce8d7ff7db5f37e4ec7cc7bc3ccd0e4a5d0ff377144e0e60", "reverse-tools/evidence/t_linter_pass143/native_arithmetic_entry.txt#sha256=c57d33f518b46fc9dab26938ae7679c6f770e9d6b6bd7fd357f4a3f63d7620f5", "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583", "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9", "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac", "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"]);
 }
+// Pass 144: port actuals, positional cells and selected-top adapters share parsed project roots.
+const expandedPortTopClauses=["GJB10157.5.2.9", "GJB10157.5.3.1", "GJB10157.5.3.2", "GJB10157.5.3.3", "GJB10157.5.3.5"];
+for(const clause of expandedPortTopClauses) {
+  const row=confirmed[clause];
+  row.predicate += ' V1.4.262 collects design units from immutable expanded roots, retains root-indexed parsed slices, and reuses core project resolution before any origin conversion. Positional-cell and known non-admitted argument-root predicates retain per-cell/per-argument multiplicity. Top port-type and glue checks use the matching parsed tokens and globally resolved inferred roots or the existing unique explicit configured top, rather than a physical-source projection. Any unavailable expanded root prevents top-sensitive inference. Registered-output checks use the same local expanded module/declaration model. All emitted findings receive occurrence identity before final origin mapping.';
+  row.limitations += ' Source-level bounded parser classification, constant folding, generated/specialized cells, complex net/register resolution and native AST equivalence remain unproved. Inferred roots without explicit top remain a product compatibility mode. This pass does not migrate raw physical-line or non-top declaration-initialization exclusion predicates. The 33-pair declaration survey is not a native oracle, and raw/style differences may be legitimate; no finding remains review-required.';
+  row.evidence.push('docs/native_rule_recovery_pass144.md', ...["reverse-tools/evidence/t_linter_pass144/acquisition.json#sha256=446fbe0aafd0cba4b60aabc5e2ff06cb70264e2a792938ca5d917b9258edef53", "reverse-tools/evidence/t_linter_pass144/expanded_port_and_top_rules.patch#sha256=a12dec7723783b767463c0401bc6b734bf30f61026c56ed8c9ae720298e109f8", "reverse-tools/evidence/t_linter_pass144/native_port_and_top_entries.txt#sha256=fa5b0e8471b6f8ef6fde750049dc6906c2fcb914ba340123d543f080ddebc4b0", "reverse-tools/evidence/t_linter_pass144/native_positional_entry.txt#sha256=70781546af5acebf28bf2a80e6bc68d770a67fa6392c4dfe139c0086ef71782d", "reverse-tools/evidence/t_linter_pass144/survey_after.json#sha256=d6f81b4abb9e8d7c2c4dad404389ebf0e80ccbacfb47fb8d98a6381c4a06ab97", "reverse-tools/evidence/t_linter_pass144/survey_before.json#sha256=c84abd17313a82c77f4b9d4ff5e14338f6a60d7395362c65f645159b47a3d00d", "reverse-tools/evidence/t_linter_pass144/survey_recipe.py#sha256=7f34623ff8d9558000be1306a3c7a13f3fe7679bc28682b86199c91d61ca6a2d"]);
+}
 const rules = native.rules.map(rule => {
   // Accept both the raw REA entry inventory and the previously generated
   // ledger as the stable native-entry source. This keeps checkpoint rebuilds
@@ -1722,6 +1730,11 @@ for(const row of rules) if(expandedControlClauses.includes(row.clause)) {
   row.additionalTests=[...new Set([...tests,'tests/frontend_preprocessor_tests.cpp','tests/expanded_semantic_rule_fixtures.inc'])];
   if(row.clause==='GJB10157.8.5') row.additionalTests.push('tests/unknown_arithmetic_tests.cpp');
   row.expandedControlInputRelease='docs/v1_4_261_release.md';
+}
+for(const row of rules) if(expandedPortTopClauses.includes(row.clause)) {
+  const tests=Array.isArray(row.additionalTests)?row.additionalTests:row.additionalTests?[row.additionalTests]:[];
+  row.additionalTests=[...new Set([...tests,'tests/frontend_preprocessor_tests.cpp','tests/expanded_port_top_fixtures.inc'])];
+  row.expandedPortTopInputRelease='docs/v1_4_262_release.md';
 }
 if (rules.length !== 209 || new Set(rules.map(rule => rule.clause)).size !== 209)
   throw new Error('Expected 209 unique GJB rules');

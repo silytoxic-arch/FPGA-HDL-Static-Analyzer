@@ -11,6 +11,7 @@
 
 #include "expanded_clock_reset_fixtures.inc"
 #include "expanded_semantic_rule_fixtures.inc"
+#include "expanded_port_top_fixtures.inc"
 
 int main() {
     using namespace fpga;
@@ -764,6 +765,100 @@ int main() {
         check(count(lint("`define WHOLE "+code+"\n`WHOLE\n"),"GJB10157.9.3.4")==expected,
             "macro FOR first-test keeps unknown bounds unresolved");
     }
+
+    for(const auto& fixture:PortTopFixtures) {
+        const std::string code=fixture.code;
+        const auto literal=lint(code+"\n");
+        const auto macro=lint("`define WHOLE "+code+"\n`WHOLE\n");
+        const auto nested=lint("`define ID(x) x\n`define WHOLE "+code+"\n`ID(`WHOLE)\n");
+        if(count(literal,fixture.clause)!=fixture.count||count(macro,fixture.clause)!=fixture.count)
+            std::cerr<<"port/top fixture "<<fixture.clause<<" expected "<<fixture.count<<" literal "<<count(literal,fixture.clause)<<" macro "<<count(macro,fixture.clause)<<'\n';
+        check(count(literal,fixture.clause)==fixture.count,"port/top literal bounded predicate");
+        check(count(macro,fixture.clause)==fixture.count,"port/top whole macro uses parsed root");
+        check(count(nested,fixture.clause)==fixture.count,"port/top nested macro uses parsed root");
+        for(const auto& v:macro.violations)if(v.ruleId==fixture.clause)
+            check(v.file==root&&v.line==2&&v.column==1&&v.identity.has_value(),
+                "port/top findings retain distinct events at macro origin");
+        {std::ofstream f(base/"port_top_body.vh");f<<code<<'\n';}
+        const auto included=lint("`include \"port_top_body.vh\"\n");
+        check(count(included,fixture.clause)==fixture.count,"port/top included design uses consumed source");
+        for(const auto& v:included.violations)if(v.ruleId==fixture.clause)
+            check(v.file==base/"port_top_body.vh"&&v.line==1&&v.identity.has_value(),
+                "port/top included diagnostics refer to header source");
+        check(count(lint("`ifdef NEVER_DEFINED\n"+code+"\n`endif\n"),fixture.clause)==0,
+            "inactive port/top designs are excluded");
+    }
+    const std::string graphTop="module top_scope(input a,b,output y);child_scope u(.a(a),.b(b),.y(y));endmodule";
+    const std::string graphChild="module child_scope(input tri a,input b,output y);assign y=a&b;endmodule";
+    const std::string graphOrphan="module orphan_scope(input a,b,output y);assign y=a|b;endmodule";
+    for(bool macro:{false,true}) {
+        const auto form=[&](const std::string& text) {return macro?"`define WHOLE "+text+"\n`WHOLE\n":text+"\n";};
+        const std::vector<core::SourceFile> pair{
+            {root,core::HdlLanguage::SystemVerilog,form(graphTop)},
+            {base/"child.sv",core::HdlLanguage::SystemVerilog,form(graphChild)}};
+        analysis::AnalysisOptions options;options.standardId="GJB10157-2021";
+        auto graph=analysis::Analyzer(options).analyzeSources(pair);
+        check(count(graph,"GJB10157.5.3.2")==0&&count(graph,"GJB10157.5.3.3")==0,
+            "global inferred roots exclude a child in a separate expanded file");
+        check(count(graph,"GJB10157.5.3.5")==1,"unregistered output uses matching child parsed model");
+        for(const auto& selected:std::vector<std::string>{"child_scope","\\child_scope"}) {
+            options.topModule=selected;graph=analysis::Analyzer(options).analyzeSources(pair);
+            check(graph.errors.empty()&&count(graph,"GJB10157.5.3.2")==1&&count(graph,"GJB10157.5.3.3")==1,
+                "explicit selected top preserves native normalized-name semantics");
+            for(const auto& v:graph.violations)if(v.ruleId=="GJB10157.5.3.2"||v.ruleId=="GJB10157.5.3.3")
+                check(v.file==base/"child.sv"&&v.line==(macro?2:1)&&v.identity.has_value(),
+                    "selected child top reports on its own root origin");
+        }
+        auto triple=pair;triple.emplace_back(base/"orphan.sv",core::HdlLanguage::SystemVerilog,form(graphOrphan));
+        options.topModule.reset();graph=analysis::Analyzer(options).analyzeSources(triple);
+        check(count(graph,"GJB10157.5.3.3")==1,"disconnected root remains inferred top across full expanded project");
+        options.topModule="top_scope";graph=analysis::Analyzer(options).analyzeSources(triple);
+        check(count(graph,"GJB10157.5.3.3")==0,"explicit top selection excludes a disconnected graph root");
+        options.topModule="missing_scope";graph=analysis::Analyzer(options).analyzeSources(pair);
+        check(!graph.errors.empty()&&count(graph,"GJB10157.5.3.2")==0&&count(graph,"GJB10157.5.3.3")==0,
+            "missing selected top fails closed before native top rules");
+        auto duplicate=pair;duplicate.emplace_back(base/"duplicate.sv",core::HdlLanguage::SystemVerilog,form(graphChild));
+        options.topModule="child_scope";graph=analysis::Analyzer(options).analyzeSources(duplicate);
+        check(!graph.errors.empty()&&count(graph,"GJB10157.5.3.2")==0,
+            "ambiguous expanded selected top cannot establish native top predicate");
+        options.topModule.reset();auto unavailable=pair;
+        unavailable.emplace_back(base/"unavailable.sv",core::HdlLanguage::SystemVerilog,"`include \"absent.vh\"\n");
+        graph=analysis::Analyzer(options).analyzeSources(unavailable);
+        check(count(graph,"GJB10157.5.3.2")==0&&count(graph,"GJB10157.5.3.3")==0,
+            "unavailable expanded root cannot prove complete inferred-top selection");
+    }
+    const std::string exprBody="leaf_scope first(.a(~a),.b(a+b),.y(y));leaf_scope second(a,b,y);";
+    const std::string exprOwner="module expr_scope(input a,b,output y);\n";
+    {std::ofstream f(base/"actuals.vh");f<<exprBody<<'\n';}
+    auto actuals=lint(exprOwner+"`include \"actuals.vh\"\nendmodule\n");
+    check(count(actuals,"GJB10157.5.3.1")==2&&count(actuals,"GJB10157.5.2.9")==1,
+        "included fragment retains each non-admitted actual and each positional cell");
+    for(const auto& v:actuals.violations)if(v.ruleId=="GJB10157.5.3.1"||v.ruleId=="GJB10157.5.2.9")
+        check(v.file==base/"actuals.vh"&&v.line==1&&v.identity.has_value(),
+            "included instance fragment diagnostic uses native actual source origin");
+    actuals=lint(exprOwner+"leaf_scope u(.a(a),.b(1'b0),.c(a[0]),.d(),.y(y));\nendmodule\n");
+    check(count(actuals,"GJB10157.5.3.1")==0&&count(actuals,"GJB10157.5.2.9")==0,
+        "constants identifiers selects and empty named actuals remain admitted");
+
+    analysis::AnalysisOptions partialOptions;partialOptions.standardId="GJB10157-2021";
+    const std::string knownActual="module known_actual(input a,output y);leaf_scope u(.a(~a),.y(y));endmodule";
+    auto partial=analysis::Analyzer(partialOptions).analyzeSources({
+        {root,core::HdlLanguage::SystemVerilog,"`define WHOLE "+knownActual+"\n`WHOLE\n"},
+        {base/"missing_root.sv",core::HdlLanguage::SystemVerilog,"`include \"no_such_header.vh\"\n"}});
+    check(count(partial,"GJB10157.5.3.1")==1,
+        "unavailable independent root does not suppress proven local argument expression");
+    const std::string secondActual="module second_actual(input a,output y);leaf_scope u(.a(~a),.y(y));endmodule";
+    const auto samePathActuals=analysis::Analyzer(partialOptions).analyzeSources({
+        {root,core::HdlLanguage::SystemVerilog,"`define WHOLE "+knownActual+"\n`WHOLE\n"},
+        {root,core::HdlLanguage::SystemVerilog,"`define WHOLE "+secondActual+"\n`WHOLE\n"}});
+    check(count(samePathActuals,"GJB10157.5.3.1")==2,
+        "same-path roots retain separate argument events without cross-root duplication");
+    std::vector<std::size_t> actualOrdinals;
+    for(const auto& v:samePathActuals.violations)if(v.ruleId=="GJB10157.5.3.1"&&v.identity)
+        actualOrdinals.push_back(v.identity->inputOrdinal);
+    std::sort(actualOrdinals.begin(),actualOrdinals.end());
+    check(actualOrdinals==std::vector<std::size_t>{0,1},
+        "parsed root ordinal distinguishes identical display locations across inputs");
     std::cout<<checks<<" checks, "<<failures<<" failures\n";
     return failures?1:0;
 }

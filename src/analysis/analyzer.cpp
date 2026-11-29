@@ -1,5 +1,6 @@
 #include "analysis/analyzer.h"
 #include "analysis/timing_model_merge.h"
+#include "analysis/structure_model.h"
 #include "analysis/rule_catalog.h"
 #include "analysis/standard_evaluator.h"
 #include "analysis/standard_profiles.h"
@@ -922,6 +923,10 @@ std::vector<std::optional<parser::FrontendPreprocessorResult>> prepareFrontendIn
 }
 
 } // namespace
+
+void analyzeProjectStructure(AnalysisResult& result,const AnalysisOptions& options) {
+    analyzeStructure(result,options);
+}
 
 void mergeTimingInfo(AnalysisResult& result, parser::UnitTimingInfo timing) {
     std::vector<parser::DesignUnitInfo*> matches;

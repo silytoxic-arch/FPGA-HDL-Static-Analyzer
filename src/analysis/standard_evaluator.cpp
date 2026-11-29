@@ -2,6 +2,7 @@
 
 #include "analysis/analyzer.h"
 #include "analysis/timing_model_merge.h"
+#include "analysis/structure_model.h"
 #include "analysis/standard_profiles.h"
 #include "parser/design_parser.h"
 #include "parser/preprocessor.h"
@@ -13308,6 +13309,61 @@ void checkExpandedControlAndSubprogramRules(AnalysisResult& result,
     });
 }
 
+void checkExpandedPortAndTopRules(AnalysisResult& result,
+    std::span<const core::SourceFile> sources,const AnalysisOptions& options,
+    const FrontendInputMap& inputs) {
+    AnalysisResult project;
+    std::map<std::size_t,std::pair<std::size_t,std::size_t>> ranges;
+    bool complete=true;
+    for(const auto& source:sources) {
+        if(source.language()!=core::HdlLanguage::Verilog &&
+           source.language()!=core::HdlLanguage::SystemVerilog)continue;
+        const auto found=inputs.find(&source);
+        if(found==inputs.end()||!found->second||!found->second->issues.empty())complete=false;
+    }
+    forExpandedRuleRoots(result,sources,inputs,[&](const ExpandedRuleInput& input) {
+        auto units=parser::parseDesignUnits(input.source);
+        ranges.emplace(input.inputOrdinal,std::pair{project.structure.size(),units.size()});
+        for(auto& unit:units)project.structure.push_back(std::move(unit));
+    });
+    // Reuse core resolution over all roots, rather than treating every
+    // individually expanded file as a top. Generic findings stay in this
+    // private model and are not emitted again as standard diagnostics.
+    if(complete)analyzeProjectStructure(project,options);
+    forExpandedRuleRoots(result,sources,inputs,[&](const ExpandedRuleInput& input) {
+        const auto& source=input.source;
+        const auto tokens=standardTokens(source);
+        const auto [first,size]=ranges.at(input.inputOrdinal);
+        AnalysisResult model;
+        model.structure.assign(project.structure.begin()+static_cast<std::ptrdiff_t>(first),
+            project.structure.begin()+static_cast<std::ptrdiff_t>(first+size));
+        for(const auto& unit:model.structure) {
+            for(const auto& instance:unit.instances) {
+                // Native AST_CELL: one finding per positional cell, and one
+                // per argument whose first child has a known non-admitted
+                // expression root. Empty/unknown connections remain excluded.
+                if(instance.hasPositionalConnections)
+                    emit(model,"GJB10157.5.2.9",source,instance.location.line,1,
+                        "实例"+instance.name+"未使用命名关联端口映射连接");
+                for(const auto& connection:instance.namedConnections)
+                    if(connection.actualExpression)
+                        emit(model,"GJB10157.5.3.1",source,connection.actualLocation.line,1,
+                            "端口例化时禁止使用表达式");
+                for(const auto& connection:instance.positionalConnections)
+                    if(connection.actualExpression)
+                        emit(model,"GJB10157.5.3.1",source,connection.location.line,1,
+                            "端口例化时禁止使用表达式");
+            }
+        }
+        if(complete) {
+            checkTopLevelVerilogPortTypes(model,source,tokens,options);
+            checkTopLevelVerilogGlueLogic(model,source,tokens,options);
+        }
+        checkRegisteredVerilogModuleOutputs(model,source,tokens);
+        for(auto& finding:model.violations)result.violations.push_back(std::move(finding));
+    });
+}
+
 void directChecks(AnalysisResult& result, const core::SourceFile& source,
                   std::string_view standardId, const AnalysisOptions& options,
                   const parser::FrontendPreprocessorResult* expandedFrontend,
@@ -14789,10 +14845,7 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
             }
             checkVerilogFullCaseAttribute(result, preprocessed.source, activeTokens);
             checkNativeVerilogForbiddenTypes(result, preprocessed.source, activeTokens);
-            checkTopLevelVerilogPortTypes(result, source, activeTokens, options);
-            checkTopLevelVerilogGlueLogic(result, source, activeTokens, options);
             checkNonTopVerilogHierarchyLogic(result, source, activeTokens, options);
-            checkRegisteredVerilogModuleOutputs(result, source, activeTokens);
             // Native GJB10157.10.3/.10.4 share the recovered FSM relation
             // model.  FUN_18050d6e0 reports .10.3 only when its synthetic
             // `init` relation is absent; FUN_1805138b0 reports .10.4 only for
@@ -15616,51 +15669,16 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
                     }
                 }
             }
-            if (instance.hasPositionalConnections) {
+            if (vhdl && instance.hasPositionalConnections) {
                 // Native VHDL 4.1.a helper FUN_180779190 recursively collects
                 // association containers of type 0xa5. Slot 0 FUN_180778a50
                 // inspects their direct children, accepts type 0x8b as named,
                 // and emits at the first other child before breaking. Thus a
                 // mixed or positional instance produces at most one finding.
                 // ev_b5f39d3c2222897018de21db1dddbd6a429f292f203f844aa6413c58c004bb07
-                // Verilog 5.2.9 slot 1 admits AST_CELL(0x4f). Slot 0 then
-                // recursively checks that cell's AST_ARGUMENT descendants and
-                // stops after the first empty argument name, so every
-                // positional cell emits once (not once per design unit). The
-                // native record uses the cell name/source/physical line and
-                // has no column.
-                // ev_2931001d50d0a817c327e36f2110c5a6b8262d6ef85f7f36049a336d94f9a687
-                // ev_2148b633a698afcb26c5e94d994d52969dc623bbcd931daae04a4f0fa1f1b67c
-                emit(result, vhdl ? "GJB9765.4.1.a" : "GJB10157.5.2.9",
-                     source, instance.location.line,
-                     vhdl ? instance.location.column : 1,
-                     vhdl ? "实例使用了位置端口映射：" + instance.name
-                          : "实例" + instance.name + "未使用命名关联端口映射连接");
-            }
-            if (!vhdl) {
-                // Native 5.3.1 slot 2 admits AST_CELL(0x4f). Its run examines
-                // every direct AST_ARGUMENT(13) child of each admitted cell
-                // and reports independently when that argument's first child
-                // is not AST_CONSTANT(16), AST_IDENTIFIER(19), or
-                // AST_PREFIX(20). Source and physical line come from the first
-                // child; the record has no column and uses one fixed message.
-                // Our parser marks only source expressions with a known
-                // non-admitted root; unknown syntax stays under review.
-                // ev_efbd0c9b79d5a3d8a287fcabac46eb74e69b3fbc052895287945719c4057ea1a
-                // ev_2931001d50d0a817c327e36f2110c5a6b8262d6ef85f7f36049a336d94f9a687
-                // docs/evidence/native_verilog_port_actual_expression_5_3_1_findings.md
-                for (const auto& connection : instance.namedConnections) {
-                    if (!connection.actualExpression) continue;
-                    emit(result, "GJB10157.5.3.1", source,
-                         connection.actualLocation.line, 1,
-                         "端口例化时禁止使用表达式");
-                }
-                for (const auto& connection : instance.positionalConnections) {
-                    if (!connection.actualExpression) continue;
-                    emit(result, "GJB10157.5.3.1", source,
-                         connection.location.line, 1,
-                         "端口例化时禁止使用表达式");
-                }
+                emit(result, "GJB9765.4.1.a", source, instance.location.line,
+                     instance.location.column,
+                     "实例使用了位置端口映射：" + instance.name);
             }
         }
         std::set<std::string> checkedVhdlClockNames;
@@ -17670,6 +17688,8 @@ static void evaluateStandardProfile(AnalysisResult& result,
         checkExpandedClockAndResetRules(result,sources,options,frontendBySource);
     if (profile->id == "GJB10157-2021")
         checkExpandedControlAndSubprogramRules(result,sources,options,frontendBySource);
+    if (profile->id == "GJB10157-2021")
+        checkExpandedPortAndTopRules(result,sources,options,frontendBySource);
     if (profile->id == "GJB10157-2021")
         checkNativeVerilogParameterReuse(result, sources, options,frontendBySource);
     if (profile->id == "GJB10157-2021")
