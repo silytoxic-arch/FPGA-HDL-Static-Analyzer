@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/source.h"
+
 #include <cstddef>
 #include <filesystem>
 #include <optional>
@@ -8,6 +10,17 @@
 namespace fpga::analysis {
 
 enum class Severity { Critical, Error, Warning, Info };
+
+// Internal analysis provenance; it is deliberately absent from report schemas.
+// Distinct parsed occurrences can share one displayed macro/include location.
+struct DiagnosticIdentity {
+    std::size_t inputOrdinal{};
+    std::string producer;
+    std::size_t occurrence{};
+    core::SourceLocation parsedLocation;
+    bool mappedWithoutExactToken{false};
+    friend bool operator==(const DiagnosticIdentity&,const DiagnosticIdentity&)=default;
+};
 
 struct Violation {
     std::string ruleId;
@@ -20,6 +33,7 @@ struct Violation {
     std::size_t column{1};
     std::optional<std::string> module;
     std::optional<std::string> signal;
+    std::optional<DiagnosticIdentity> identity{};
 };
 
 } // namespace fpga::analysis

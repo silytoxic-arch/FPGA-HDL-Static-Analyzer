@@ -1,0 +1,562 @@
+diff --git a/src/analysis/analyzer.cpp b/src/analysis/analyzer.cpp
+index 33b1b3f..8b35aee 100644
+--- a/src/analysis/analyzer.cpp
++++ b/src/analysis/analyzer.cpp
+@@ -1,4 +1,5 @@
+ #include "analysis/analyzer.h"
++#include "analysis/timing_model_merge.h"
+ #include "analysis/rule_catalog.h"
+ #include "analysis/standard_evaluator.h"
+ #include "analysis/standard_profiles.h"
+@@ -905,6 +906,23 @@ void analyzeStructure(AnalysisResult& result, const AnalysisOptions& options) {
+     }
+ }
+ 
++// Expand Verilog once in the caller's source order, for generic and standard analysis.
++// Every later consumer receives the same immutable per-root result.
++std::vector<std::optional<parser::FrontendPreprocessorResult>> prepareFrontendInputs(
++    std::span<const core::SourceFile> sources,const AnalysisOptions& options) {
++    std::vector<std::optional<parser::FrontendPreprocessorResult>> inputs(sources.size());
++    if(options.countOnly) return inputs;
++    parser::FrontendPreprocessorSession session;
++    for(std::size_t i=0;i<sources.size();++i) {
++        if(sources[i].language()!=core::HdlLanguage::Verilog &&
++           sources[i].language()!=core::HdlLanguage::SystemVerilog) continue;
++        inputs[i]=session.expand(sources[i],{options.includeDirectories,options.defines});
++    }
++    return inputs;
++}
++
++} // namespace
++
+ void mergeTimingInfo(AnalysisResult& result, parser::UnitTimingInfo timing) {
+     std::vector<parser::DesignUnitInfo*> matches;
+     for (auto& candidate : result.structure) {
+@@ -978,22 +996,6 @@ void mergeTimingInfo(AnalysisResult& result, parser::UnitTimingInfo timing) {
+     }
+ }
+ 
+-// Expand Verilog once in the caller's source order, for generic and standard analysis.
+-// Every later consumer receives the same immutable per-root result.
+-std::vector<std::optional<parser::FrontendPreprocessorResult>> prepareFrontendInputs(
+-    std::span<const core::SourceFile> sources,const AnalysisOptions& options) {
+-    std::vector<std::optional<parser::FrontendPreprocessorResult>> inputs(sources.size());
+-    if(options.countOnly) return inputs;
+-    parser::FrontendPreprocessorSession session;
+-    for(std::size_t i=0;i<sources.size();++i) {
+-        if(sources[i].language()!=core::HdlLanguage::Verilog &&
+-           sources[i].language()!=core::HdlLanguage::SystemVerilog) continue;
+-        inputs[i]=session.expand(sources[i],{options.includeDirectories,options.defines});
+-    }
+-    return inputs;
+-}
+-
+-} // namespace
+ 
+ Analyzer::Analyzer(AnalysisOptions options) : options_(std::move(options)) {}
+ 
+@@ -1023,7 +1025,8 @@ AnalysisResult Analyzer::analyzeSource(const core::SourceFile& source) const {
+ AnalysisResult Analyzer::analyzeSourceImpl(const core::SourceFile& source,
+                                            bool runTimingRules,
+                                            const parser::FrontendPreprocessorResult* frontend,
+-                                           std::vector<parser::DesignUnitInfo>* sourceBoundStructure) const {
++                                           std::vector<parser::DesignUnitInfo>* sourceBoundStructure,
++                                           std::size_t inputOrdinal) const {
+     AnalysisResult result;
+     result.severityOverrides = options_.severityOverrides;
+     result.standardId = options_.standardId;
+@@ -1089,14 +1092,20 @@ AnalysisResult Analyzer::analyzeSourceImpl(const core::SourceFile& source,
+         std::ranges::none_of(parser::tokenize(source),[](const auto& token){return token.text=="`";});
+     const auto syntaxIssues=modelAdmitted ? parser::checkSyntax(*modelInput) :
+         physicalSyntaxFallback ? parser::checkSyntax(source) : std::vector<parser::SyntaxIssue>{};
++    std::size_t syntaxOccurrence{};
+     for (const auto& issue : syntaxIssues) {
+         const auto at=sourceView && !physicalSyntaxFallback ? sourceView->report(issue.location) : issue.location;
+         addViolation(result, issue.ruleId, Severity::Error, issue.message,
+                      "The HDL source is structurally malformed, so later lint results may be incomplete.",
+                      "Correct the source syntax at this location and run the analyzer again.",
+                      at.file, at.line, at.column);
++        if(sourceView && !physicalSyntaxFallback)
++            result.violations.back().identity=DiagnosticIdentity{inputOrdinal,issue.ruleId,
++                syntaxOccurrence,issue.location,!sourceView->reportLocation(issue.location).exactToken};
++        ++syntaxOccurrence;
+     }
+     const auto semanticIssues=modelAdmitted ? parser::analyzeSemantics(*modelInput) : std::vector<parser::SemanticIssue>{};
++    std::size_t semanticOccurrence{};
+     for (const auto& issue : semanticIssues) {
+         const auto at=sourceView ? sourceView->report(issue.location) : issue.location;
+         const auto definition = findRule(issue.ruleId);
+@@ -1104,6 +1113,10 @@ AnalysisResult Analyzer::analyzeSourceImpl(const core::SourceFile& source,
+         addViolation(result, issue.ruleId, severity, issue.message,
+                      issue.description, issue.recommendation, at.file,
+                      at.line, at.column, issue.designUnit, issue.signal);
++        if(sourceView)
++            result.violations.back().identity=DiagnosticIdentity{inputOrdinal,issue.ruleId,
++                semanticOccurrence,issue.location,!sourceView->reportLocation(issue.location).exactToken};
++        ++semanticOccurrence;
+     }
+     const auto rawLines = splitLines(source.content());
+     analyzeCommon(source, rawLines, result);
+@@ -1187,7 +1200,7 @@ AnalysisResult Analyzer::analyzeSources(const std::vector<core::SourceFile>& sou
+     std::vector<core::SourceFile> preprocessedVhdlSources;
+     for (std::size_t index=0;index<sources.size();++index) {
+         const auto& source=sources[index];
+-        auto result = analyzeSourceImpl(source,false,frontendViews[index],&sourceBoundStructure);
++        auto result = analyzeSourceImpl(source,false,frontendViews[index],&sourceBoundStructure,index);
+         combined.filesAnalyzed += result.filesAnalyzed;
+         for (const auto& file : result.lineStatistics.files) combined.lineStatistics.append(file);
+         combined.designUnits += result.designUnits;
+diff --git a/src/analysis/analyzer.h b/src/analysis/analyzer.h
+index 315d892..b76c7cb 100644
+--- a/src/analysis/analyzer.h
++++ b/src/analysis/analyzer.h
+@@ -99,7 +99,8 @@ private:
+     [[nodiscard]] AnalysisResult
+     analyzeSourceImpl(const core::SourceFile& source, bool runTimingRules,
+                       const parser::FrontendPreprocessorResult* frontend,
+-                      std::vector<parser::DesignUnitInfo>* sourceBoundStructure=nullptr) const;
++                      std::vector<parser::DesignUnitInfo>* sourceBoundStructure=nullptr,
++                      std::size_t inputOrdinal=0) const;
+ 
+     AnalysisOptions options_;
+ };
+diff --git a/src/analysis/standard_evaluator.cpp b/src/analysis/standard_evaluator.cpp
+index d7d2863..9b52b0f 100644
+--- a/src/analysis/standard_evaluator.cpp
++++ b/src/analysis/standard_evaluator.cpp
+@@ -1,6 +1,7 @@
+ #include "analysis/standard_evaluator.h"
+ 
+ #include "analysis/analyzer.h"
++#include "analysis/timing_model_merge.h"
+ #include "analysis/standard_profiles.h"
+ #include "parser/design_parser.h"
+ #include "parser/preprocessor.h"
+@@ -98,7 +99,9 @@ struct ExpandedWidthProject {
+ template<class Check>
+ void forExpandedRuleRoots(AnalysisResult& result,
+     std::span<const core::SourceFile> sources, const FrontendInputMap& inputs, Check check) {
++    std::size_t inputOrdinal{};
+     for(const auto& original:sources) {
++        const auto rootOrdinal=inputOrdinal++;
+         if(original.language()!=core::HdlLanguage::Verilog &&
+            original.language()!=core::HdlLanguage::SystemVerilog) continue;
+         const auto found=inputs.find(&original);
+@@ -109,10 +112,12 @@ void forExpandedRuleRoots(AnalysisResult& result,
+         check(view.input());
+         for(auto at=first;at<result.violations.size();++at) {
+             auto& violation=result.violations[at];
+-            const auto location=view.report(violation.line,violation.column);
+-            violation.file=location.file;
+-            violation.line=location.line;
+-            violation.column=location.column;
++            const auto mapped=view.reportLocation(violation.line,violation.column);
++            violation.identity=DiagnosticIdentity{rootOrdinal,"expanded:"+violation.ruleId,at-first,
++                {view.input().path(),violation.line,violation.column,0},!mapped.exactToken};
++            violation.file=mapped.location.file;
++            violation.line=mapped.location.line;
++            violation.column=mapped.location.column;
+         }
+     }
+ }
+@@ -13035,6 +13040,33 @@ void checkVhdlClockAsControl(AnalysisResult& result, const core::SourceFile& sou
+     }
+ }
+ 
++void checkExpandedClockAndResetRules(AnalysisResult& result,
++    std::span<const core::SourceFile> sources,const AnalysisOptions& options,
++    const FrontendInputMap& inputs) {
++    forExpandedRuleRoots(result,sources,inputs,[&](const core::SourceFile& source) {
++        AnalysisResult model;
++        model.structure=parser::parseDesignUnits(source);
++        for(auto& timing:parser::extractTimingInfo(source))mergeTimingInfo(model,std::move(timing));
++        const auto tokens=standardTokens(source);
++        checkRegisterOutputUsedAsClock(model, source);
++        checkSequentiallyGeneratedAsyncReset(model, source, tokens);
++        checkFlipFlopAsyncResetCoverage(model, source, tokens);
++        checkResetConditionEdgePolarity(model, source, tokens);
++        checkAsyncResetConnectedToNonResetUse(model, source, tokens);
++        checkSynchronousUseOfAsynchronousReset(model, source, tokens);
++        checkClockUsedAsData(model, source, tokens);
++        checkCombinationalOutputUsedAsClock(model, source, tokens);
++        checkCombinationalOutputUsedAsAsyncReset(model, source, tokens);
++        checkMixedClockEdges(model, source, tokens);
++        checkGatedClocks(model, source, tokens);
++        checkMultipleClockDomains(model, source, tokens, options);
++        checkMixedAsynchronousSetReset(model, source, tokens);
++        result.violations.insert(result.violations.end(),
++            std::make_move_iterator(model.violations.begin()),
++            std::make_move_iterator(model.violations.end()));
++    });
++}
++
+ void directChecks(AnalysisResult& result, const core::SourceFile& source,
+                   std::string_view standardId, const AnalysisOptions& options,
+                   const parser::FrontendPreprocessorResult* expandedFrontend,
+@@ -14520,22 +14552,9 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
+             checkTopLevelVerilogGlueLogic(result, source, activeTokens, options);
+             checkNonTopVerilogHierarchyLogic(result, source, activeTokens, options);
+             checkRegisteredVerilogModuleOutputs(result, source, activeTokens);
+-            checkRegisterOutputUsedAsClock(result, source);
+-            checkSequentiallyGeneratedAsyncReset(result, source, activeTokens);
+-            checkFlipFlopAsyncResetCoverage(result, source, activeTokens);
+-            checkResetConditionEdgePolarity(result, source, activeTokens);
+             checkLatchMixedWithCombinationalLogic(result, source, activeTokens);
+             checkCombinationalTristateEnable(result, source, activeTokens);
+             checkInternalVerilogTristate(result, source, activeTokens);
+-            checkAsyncResetConnectedToNonResetUse(result, source, activeTokens);
+-            checkSynchronousUseOfAsynchronousReset(result, source, activeTokens);
+-            checkClockUsedAsData(result, source, activeTokens);
+-            checkCombinationalOutputUsedAsClock(result, source, activeTokens);
+-            checkCombinationalOutputUsedAsAsyncReset(result, source, activeTokens);
+-            checkMixedClockEdges(result, source, activeTokens);
+-            checkGatedClocks(result, source, activeTokens);
+-            checkMultipleClockDomains(result, source, activeTokens, options);
+-            checkMixedAsynchronousSetReset(result, source, activeTokens);
+             // Native GJB10157.10.3/.10.4 share the recovered FSM relation
+             // model.  FUN_18050d6e0 reports .10.3 only when its synthetic
+             // `init` relation is absent; FUN_1805138b0 reports .10.4 only for
+@@ -17603,6 +17622,8 @@ static void evaluateStandardProfile(AnalysisResult& result,
+             i<frontendInputs.size() ? frontendInputs[i] : nullptr,
+             frontendModules,frontendModuleIndexKnown);
+     }
++    if (profile->id == "GJB10157-2021")
++        checkExpandedClockAndResetRules(result,sources,options,frontendBySource);
+     if (profile->id == "GJB10157-2021")
+         checkNativeVerilogParameterReuse(result, sources, options,frontendBySource);
+     if (profile->id == "GJB10157-2021")
+@@ -17719,12 +17740,29 @@ static void evaluateStandardProfile(AnalysisResult& result,
+         if (violation.ruleId.starts_with("GJB")) standardized.push_back(violation);
+     }
+     result.violations = std::move(standardized);
+-    std::ranges::sort(result.violations, [](const auto& left, const auto& right) {
+-        return std::tie(left.file, left.line, left.column, left.ruleId, left.message) <
+-               std::tie(right.file, right.line, right.column, right.ruleId, right.message);
++    const auto displayKey=[](const auto& value) {
++        return std::tie(value.file,value.line,value.column,value.ruleId,value.message);
++    };
++    const auto identityKey=[](const DiagnosticIdentity& value) {
++        return std::tie(value.inputOrdinal,value.producer,value.occurrence,
++            value.parsedLocation.file,value.parsedLocation.line,value.parsedLocation.column,
++            value.parsedLocation.byteOffset);
++    };
++    std::ranges::sort(result.violations,[&](const auto& left,const auto& right) {
++        if(displayKey(left)!=displayKey(right))return displayKey(left)<displayKey(right);
++        if(left.identity.has_value()!=right.identity.has_value())return !left.identity;
++        return left.identity&&identityKey(*left.identity)<identityKey(*right.identity);
+     });
+     result.violations.erase(std::unique(result.violations.begin(), result.violations.end(),
+-        [](const auto& left, const auto& right) {
++        [&](const auto& left, const auto& right) {
++            if(displayKey(left)!=displayKey(right))return false;
++            if(left.identity&&right.identity)
++                return identityKey(*left.identity)==identityKey(*right.identity);
++            // An identified occurrence and an untracked legacy report are
++            // not proof of the same event, even at an exact display location.
++            if(left.identity.has_value()!=right.identity.has_value())return false;
++            // Legacy producers without provenance retain their native object/pair
++            // multiplicity contracts. New expanded producers use identity above.
+             // These native rules emit once per admitted AST object/pair. Their
+             // byte-for-byte identical diagnostics therefore carry multiplicity.
+             if ((left.ruleId == "GJB9765.4.10.h" &&
+diff --git a/src/analysis/violation.h b/src/analysis/violation.h
+index 0fb6417..e0ead78 100644
+--- a/src/analysis/violation.h
++++ b/src/analysis/violation.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include "core/source.h"
++
+ #include <cstddef>
+ #include <filesystem>
+ #include <optional>
+@@ -9,6 +11,17 @@ namespace fpga::analysis {
+ 
+ enum class Severity { Critical, Error, Warning, Info };
+ 
++// Internal analysis provenance; it is deliberately absent from report schemas.
++// Distinct parsed occurrences can share one displayed macro/include location.
++struct DiagnosticIdentity {
++    std::size_t inputOrdinal{};
++    std::string producer;
++    std::size_t occurrence{};
++    core::SourceLocation parsedLocation;
++    bool mappedWithoutExactToken{false};
++    friend bool operator==(const DiagnosticIdentity&,const DiagnosticIdentity&)=default;
++};
++
+ struct Violation {
+     std::string ruleId;
+     Severity severity{Severity::Warning};
+@@ -20,6 +33,7 @@ struct Violation {
+     std::size_t column{1};
+     std::optional<std::string> module;
+     std::optional<std::string> signal;
++    std::optional<DiagnosticIdentity> identity{};
+ };
+ 
+ } // namespace fpga::analysis
+diff --git a/src/parser/frontend_source_view.cpp b/src/parser/frontend_source_view.cpp
+index db2f36c..2ed2121 100644
+--- a/src/parser/frontend_source_view.cpp
++++ b/src/parser/frontend_source_view.cpp
+@@ -21,11 +21,11 @@ FrontendSourceView::FrontendSourceView(const core::SourceFile& original,
+     const FrontendPreprocessorResult& frontend):original_(original),frontend_(frontend),
+     originalLines_(lineStarts(original.content())),expandedLines_(lineStarts(frontend.source.content())) {}
+ 
+-core::SourceLocation FrontendSourceView::report(const core::SourceLocation& parsed) const {
+-    if(parsed.file.empty() || parsed.file.lexically_normal()!=input().path().lexically_normal()) return parsed;
++SourceLocationReport FrontendSourceView::reportLocation(const core::SourceLocation& parsed) const {
++    if(parsed.file.empty() || parsed.file.lexically_normal()!=input().path().lexically_normal()) return {parsed,false};
+     auto origin=frontend_.origin(parsed.line);
+     for(const auto& file:frontend_.ambiguousInputFiles)
+-        if(file.lexically_normal()==origin.file.lexically_normal()) return origin;
++        if(file.lexically_normal()==origin.file.lexically_normal()) return {origin,false};
+     // Equality of whole lines plus the parser's own offset/column agreement is
+     // a bounded proof of unchanged literal coordinates. Macro/include/line
+     // origins without that proof retain the established column 1/offset 0.
+@@ -38,16 +38,23 @@ core::SourceLocation FrontendSourceView::report(const core::SourceLocation& pars
+            parsed.byteOffset==expandedLines_[parsed.line-1]+parsed.column-1) {
+             origin.column=parsed.column;
+             origin.byteOffset=originalLines_[origin.line-1]+parsed.column-1;
++            return {origin,true};
+         }
+     }
+-    return origin;
++    return {origin,false};
+ }
+-core::SourceLocation FrontendSourceView::report(std::size_t line,std::size_t column) const {
++core::SourceLocation FrontendSourceView::report(const core::SourceLocation& parsed) const {
++    return reportLocation(parsed).location;
++}
++SourceLocationReport FrontendSourceView::reportLocation(std::size_t line,std::size_t column) const {
+     core::SourceLocation parsed{input().path(),line,column,0};
+     if(line>0 && line<=expandedLines_.size() && column>0 &&
+        column<=lineText(input().content(),expandedLines_,line).size()+1)
+         parsed.byteOffset=expandedLines_[line-1]+column-1;
+-    return report(parsed);
++    return reportLocation(parsed);
++}
++core::SourceLocation FrontendSourceView::report(std::size_t line,std::size_t column) const {
++    return reportLocation(line,column).location;
+ }
+ 
+ void FrontendSourceView::reportProcess(SequentialProcessInfo& process) const {
+diff --git a/src/parser/frontend_source_view.h b/src/parser/frontend_source_view.h
+index 0f2c397..95a6e62 100644
+--- a/src/parser/frontend_source_view.h
++++ b/src/parser/frontend_source_view.h
+@@ -3,6 +3,11 @@
+ #include "parser/semantic_analyzer.h"
+ 
+ namespace fpga::parser {
++struct SourceLocationReport {
++    core::SourceLocation location;
++    bool exactToken{false};
++};
++
+ // Parsed locations belong to input(). Reporting produces separate values;
+ // callers must not use reported byte offsets to index the expanded text.
+ class FrontendSourceView {
+@@ -11,6 +16,8 @@ public:
+                        const FrontendPreprocessorResult& frontend);
+     [[nodiscard]] const core::SourceFile& input() const { return frontend_.source; }
+     [[nodiscard]] bool admitted() const { return frontend_.issues.empty(); }
++    [[nodiscard]] SourceLocationReport reportLocation(const core::SourceLocation& parsed) const;
++    [[nodiscard]] SourceLocationReport reportLocation(std::size_t line,std::size_t column) const;
+     [[nodiscard]] core::SourceLocation report(const core::SourceLocation& parsed) const;
+     [[nodiscard]] core::SourceLocation report(std::size_t line, std::size_t column) const;
+     [[nodiscard]] DesignUnitInfo report(DesignUnitInfo parsed) const;
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index cd4a477..3d23cc7 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -547,3 +547,7 @@ add_test(NAME frontend_source_view_unit COMMAND fpga_frontend_source_view_tests)
+ add_executable(fpga_verilog_condition_expression_tests verilog_condition_expression_tests.cpp)
+ target_link_libraries(fpga_verilog_condition_expression_tests PRIVATE fpga_core fpga_build_options)
+ add_test(NAME verilog_condition_expression_unit COMMAND fpga_verilog_condition_expression_tests)
++
++add_executable(fpga_diagnostic_identity_tests diagnostic_identity_tests.cpp)
++target_link_libraries(fpga_diagnostic_identity_tests PRIVATE fpga_core fpga_build_options)
++add_test(NAME diagnostic_identity_unit COMMAND fpga_diagnostic_identity_tests)
+diff --git a/tests/frontend_preprocessor_tests.cpp b/tests/frontend_preprocessor_tests.cpp
+index a9039ff..f41aaaf 100644
+--- a/tests/frontend_preprocessor_tests.cpp
++++ b/tests/frontend_preprocessor_tests.cpp
+@@ -9,6 +9,8 @@
+ #include <iostream>
+ #include <tuple>
+ 
++#include "expanded_clock_reset_fixtures.inc"
++
+ int main() {
+     using namespace fpga;
+     int failures=0,checks=0;
+@@ -685,6 +687,36 @@ int main() {
+         {root,core::HdlLanguage::SystemVerilog,paramZ+"\n"},
+         {root,core::HdlLanguage::SystemVerilog,paramA+"\n"}});
+     checkReuse(samePathReuse,1);
++
++    for(const auto& fixture:ClockResetFixtures) {
++        const std::string code=fixture.code;
++        const auto literal=lint(code+"\n");
++        const auto macro=lint("`define WHOLE "+code+"\n`WHOLE\n");
++        const auto actualLiteral=count(literal,fixture.clause);
++        const auto actualMacro=count(macro,fixture.clause);
++        if(actualLiteral!=fixture.count||actualMacro!=fixture.count)
++            std::cerr<<"clock/reset fixture "<<fixture.clause<<" expected "<<fixture.count<<" literal "<<actualLiteral<<" macro "<<actualMacro<<'\n';
++        check(actualLiteral==fixture.count,"clock/reset literal retains bounded predicate result");
++        check(actualMacro==fixture.count,"clock/reset macro uses the same virtual timing and structure model");
++        for(const auto& v:macro.violations)if(v.ruleId==fixture.clause)
++            check(v.file==root&&v.line==2&&v.column==1&&v.identity.has_value(),
++                "clock/reset diagnostics keep distinct identities at invocation origin");
++        {std::ofstream file(base/"clock_reset.vh");file<<code<<'\n';}
++        check(count(lint("`include \"clock_reset.vh\"\n"),fixture.clause)==fixture.count,
++            "clock/reset included design uses consumed source");
++        check(count(lint("`ifdef NEVER_DEFINED\n"+code+"\n`endif\n"),fixture.clause)==0,
++            "inactive clock/reset designs are excluded");
++    }
++
++    analysis::AnalysisOptions clockTopOptions;clockTopOptions.standardId="GJB10157-2021";clockTopOptions.topModule="clock_top";
++    for(const auto& secondClock:std::vector<std::string>{"clk_b","clk_a"}) {
++        const std::string code="module clock_top(input clk_a,clk_b,d,output reg q0,q1);always @(posedge clk_a)q0<=d;always @(negedge "+secondClock+")q1<=d;endmodule";
++        const auto literal=analysis::Analyzer(clockTopOptions).analyzeSource({root,core::HdlLanguage::SystemVerilog,code+"\n"});
++        const auto macro=analysis::Analyzer(clockTopOptions).analyzeSource({root,core::HdlLanguage::SystemVerilog,"`define WHOLE "+code+"\n`WHOLE\n"});
++        const int expected=secondClock=="clk_a"?0:1;
++        check(count(literal,"GJB10157.6.1.7")==expected,"selected top clock-domain relation keeps signal identity across polarities");
++        check(count(macro,"GJB10157.6.1.7")==expected,"macro selected top uses matching virtual timing model");
++    }
+     std::cout<<checks<<" checks, "<<failures<<" failures\n";
+     return failures?1:0;
+ }
+diff --git a/tests/frontend_source_view_tests.cpp b/tests/frontend_source_view_tests.cpp
+index 4417b9d..0488b19 100644
+--- a/tests/frontend_source_view_tests.cpp
++++ b/tests/frontend_source_view_tests.cpp
+@@ -23,6 +23,8 @@ int main() {
+     const auto parsed=parser::parseDesignUnits(view.input());
+     check(view.admitted()&&parsed.size()==1,"a literal root is admitted through the typed expanded view");
+     if(parsed.size()!=1) return 1;
++    check(view.reportLocation(parsed.front().location).exactToken,
++        "unchanged literal line and parsed offset prove exact token identity");
+     const auto reported=view.report(parsed.front());
+     check(reported.location.file==literal.path()&&reported.location.line==1&&reported.location.column==8&&
+           reported.location.byteOffset==literal.content().find("literal_owner"),"literal module coordinates retain the original precise column and byte offset");
+diff --git a/src/analysis/timing_model_merge.h b/src/analysis/timing_model_merge.h
+new file mode 100644
+index 0000000..d942ec0
+--- /dev/null
++++ b/src/analysis/timing_model_merge.h
+@@ -0,0 +1,7 @@
++#pragma once
++namespace fpga::parser { struct UnitTimingInfo; }
++namespace fpga::analysis {
++struct AnalysisResult;
++// Merge in parsed coordinates, before any report-origin conversion.
++void mergeTimingInfo(AnalysisResult& result,parser::UnitTimingInfo timing);
++}
+diff --git a/tests/diagnostic_identity_tests.cpp b/tests/diagnostic_identity_tests.cpp
+new file mode 100644
+index 0000000..77de991
+--- /dev/null
++++ b/tests/diagnostic_identity_tests.cpp
+@@ -0,0 +1,61 @@
++#include "analysis/analyzer.h"
++#include "analysis/standard_evaluator.h"
++#include "report/report_writer.h"
++#include <algorithm>
++#include <iostream>
++#include <sstream>
++
++int main() {
++    using namespace fpga;
++    int checks=0,failures=0;
++    const auto check=[&](bool okay,const char* label){++checks;if(!okay){++failures;std::cerr<<"FAIL "<<label<<'\n';}};
++    analysis::AnalysisOptions options;options.standardId="GJB10157-2021";
++    const auto count=[](const auto& result){return std::ranges::count_if(result.violations,
++        [](const auto& v){return v.ruleId=="GJB10157.9.1.3";});};
++    const std::string body="module m(input a,output reg q,r);always @* begin q<=a;r<=a;end endmodule";
++    const auto literal=analysis::Analyzer(options).analyzeSource({"m.sv",core::HdlLanguage::SystemVerilog,body+"\n"});
++    const auto macro=analysis::Analyzer(options).analyzeSource({"m.sv",core::HdlLanguage::SystemVerilog,"`define MAKE "+body+"\n`MAKE\n"});
++    check(count(literal)==2&&count(macro)==2,"standard translation retains two distinct assignment occurrences in both forms");
++    std::vector<analysis::Violation> occurrences;
++    for(const auto& v:macro.violations)if(v.ruleId=="GJB10157.9.1.3")occurrences.push_back(v);
++    check(occurrences.size()==2&&occurrences[0].line==2&&occurrences[0].column==1&&
++        occurrences[1].line==2&&occurrences[1].column==1,"distinct events may share one displayed macro location");
++    check(occurrences.size()==2&&occurrences[0].identity&&occurrences[1].identity&&
++        occurrences[0].identity->occurrence!=occurrences[1].identity->occurrence,
++        "standard translation preserves parsed event identities");
++    if(occurrences.size()==2) {
++        check(occurrences[0].identity->mappedWithoutExactToken&&occurrences[1].identity->mappedWithoutExactToken,
++            "macro origin is explicitly distinguished from a proved exact token");
++    }
++    const auto roots=analysis::Analyzer(options).analyzeSources({
++        {"same.sv",core::HdlLanguage::SystemVerilog,"`define A module one(input a,output reg q);always @* q<=a;endmodule\n`A\n"},
++        {"same.sv",core::HdlLanguage::SystemVerilog,"`define B module two(input a,output reg q);always @* q<=a;endmodule\n`B\n"}});
++    check(count(roots)==2,"equal path and macro location do not collapse distinct input roots");
++    analysis::Violation event{"VL-COMB-NONBLOCKING",analysis::Severity::Warning,
++        "Nonblocking assignment in combinational process","description","recommendation","macro.sv",2,1,{},{}};
++    event.identity=analysis::DiagnosticIdentity{0,event.ruleId,0,{"macro.sv",5,20,80},true};
++    const auto translate=[&](std::vector<analysis::Violation> violations) {
++        analysis::AnalysisResult result;result.violations=std::move(violations);
++        analysis::applyStandardProfile(result,{},options,{},{});return result;
++    };
++    check(count(translate({event,event}))==1,"copies of one identified event are deduplicated");
++    auto second=event;second.identity->occurrence=1;
++    check(count(translate({event,second,event}))==2,"identity sorting groups genuine copies without losing another event");
++    auto anotherRoot=event;anotherRoot.identity->inputOrdinal=1;
++    check(count(translate({event,anotherRoot}))==2,"root identity participates in canonicalization");
++    auto untracked=event;untracked.identity.reset();
++    check(count(translate({event,untracked}))==2,"untracked legacy report is not assumed identical to a parsed event");
++    check(count(translate({untracked,untracked}))==1,"untracked legacy deduplication remains available");
++    auto differentRule=event;differentRule.ruleId="VL-SEQ-BLOCKING";
++    const auto distinctRules=translate({event,differentRule});
++    check(std::ranges::count_if(distinctRules.violations,[](const auto& v) {
++        return v.ruleId=="GJB10157.9.1.3"||v.ruleId=="GJB10157.9.1.4";
++    })==2,"different standard clauses retain separate findings");
++    std::ostringstream json;report::writeJson(macro,json);
++    check(json.str().find("parsedLocation")==std::string::npos&&json.str().find("mappedWithoutExactToken")==std::string::npos,
++        "internal provenance does not leak into the report schema");
++    check(std::ranges::any_of(macro.standardAssessments,[](const auto& item){return item.state==analysis::StandardRuleState::ManualReviewRequired;}),
++        "new provenance does not certify unproved clean rules");
++    std::cout<<checks<<" checks, "<<failures<<" failures\n";
++    return failures?1:0;
++}
+diff --git a/tests/expanded_clock_reset_fixtures.inc b/tests/expanded_clock_reset_fixtures.inc
+new file mode 100644
+index 0000000..1d4f4bb
+--- /dev/null
++++ b/tests/expanded_clock_reset_fixtures.inc
+@@ -0,0 +1,31 @@
++// Bounded rule-document examples from the user-supplied attachment.
++// Both forms use identical flattened/comment-free source; not a runtime oracle.
++struct ClockResetFixture { const char* clause;const char* code;int count; };
++static const ClockResetFixture ClockResetFixtures[]{
++    {"GJB10157.6.1.1",R"CLOCK(module utest_GJB_R_4_1_ecode (        input        CLK            ,           input        ARST           ,           input        CLK_EN         ,           input  [0:0] A1             ,           input  [0:0] B1             ,           output [0:0] C1             ,           input  [0:0] A2             ,           input  [0:0] B2             ,           output reg [0:0] C2                  );    reg clk_div2;       always @(posedge ARST, posedge CLK) begin: my_proc_ecode1  if (ARST==1'b1)     clk_div2 <= 1'b0;    else    clk_div2 <= ~clk_div2;     end      always @(posedge clk_div2, posedge ARST)    begin: my_proc_ecode1_1  if (ARST==1'b1)    C2 <= 1'b0;    else     C2 <= A2 ^ B2; end    endmodule)CLOCK",1},
++    {"GJB10157.6.1.2",R"CLOCK(module utest_GJB_R_4_2_ecode1 (        input CLK           ,          input ARST          ,          input [4:0] B1      ,          output reg [4:0] C1 ,          output MY_OUT       ,          output MY_OUT2          );      always @(posedge ARST or posedge CLK) begin: my_proc_ecode1  if (ARST==1'b1)     C1[0] <= 1'b1;  else    C1[0] <= CLK;    end   my_bb u_my_bb (  .clk (CLK),  .datain (CLK),    .clko (MY_OUT2)  );   endmodule)CLOCK",1},
++    {"GJB10157.6.1.3",R"CLOCK(module utest_GJB_R_4_3_ecode (        input  CLK      ,          input  ARST     ,          input  CLK_EN   ,          input  [0:0] A1       ,          input  [0:0] B1       ,          output reg [0:0] C1       ,          input  [0:0] A2       ,          input  [0:0] B2       ,          output reg [0:0] C2           );       wire clk_g1 ;       assign clk_g1 = CLK & CLK_EN;     always @(posedge ARST or posedge clk_g1)      begin : my_proc_ecode1  if (ARST == 1'b1)    C1 <= 1'b0;    else    C1 <= A1 ^ B1; end     endmodule)CLOCK",1},
++    {"GJB10157.6.1.4",R"CLOCK(module utest_GJB_A_4_1_ecode (           input         CLK           ,       input         CLK3          ,       input         ARST          ,       input         CLK_EN        ,       input  [2:0]  A1            ,       input  [2:0]  B1            ,       output [2:0]  C1            ,       input  [2:0]  A2            ,       input  [2:0]  B2            ,       output [2:0]  C2                );      reg  my_sig     ;   reg  my_sig2    ;   reg  my_sig3    ;   reg  my_sig4    ;   reg  my_sig5    ;   reg  my_sig6    ;   wire my_clk_gen ;   wire clk3_inv   ;        always @(posedge ARST, posedge CLK) begin: my_proc_ecode1_1  if (ARST==1'b1)       my_sig <= 1'b0;    else      my_sig <= ~my_sig; end    assign C1[0] = my_sig;    always @(posedge ARST, negedge CLK) begin: my_proc_ecode1_2  if (ARST==1'b1)       my_sig2 <= 1'b0;    else      my_sig2 <= ~my_sig2;                  end    assign C2[0] = my_sig2;     my_clock_gen_bb u_my_clock_gen_bb (   .CLKIN (CLK       ),     .CLKOUT(my_clk_gen)   );    always @(posedge ARST, posedge my_clk_gen) begin: my_proc_ecode2_1  if (ARST==1'b1)       my_sig3 <= 1'b0;    else      my_sig3 <= ~my_sig3; end    assign C1[1] = my_sig3;    always @(posedge ARST, negedge my_clk_gen) begin: my_proc_ecode2_2  if (ARST==1'b1)       my_sig4 <= 1'b0;    else      my_sig4 <= ~my_sig4;                  end    assign C2[1] = my_sig4;       always @(posedge ARST, posedge CLK3) begin: my_proc_ecode3_1  if (ARST==1'b1)     my_sig5 <= 1'b0;    else      my_sig5 <= ~my_sig5; end    assign C1[2] = my_sig5;  assign clk3_inv = ~CLK3;    always @(posedge ARST, posedge clk3_inv) begin: my_proc_ecode3_2  if (ARST==1'b1)       my_sig6 <= 1'b0;    else     my_sig6 <= ~my_sig6;                  end    assign C2[2] = my_sig6;  endmodule)CLOCK",6},
++    {"GJB10157.6.1.6",R"CLOCK(module utest_GJB_A_4_3_ecode (        input  CLK      ,          input  ARST     ,          input  CLK_EN   ,          input  [0:0] A1       ,          input  [0:0] B1       ,          output reg [0:0] C1       ,          input  [0:0] A2       ,          input  [0:0] B2       ,          output reg [0:0] C2           );       wire clk_g1 ;       assign clk_g1 = CLK & CLK_EN;     always @(posedge ARST or posedge clk_g1)      begin : my_proc_ecode1  if (ARST == 1'b1)    C1 <= 1'b0;    else    C1 <= A1 ^ B1; end     endmodule)CLOCK",1},
++    {"GJB10157.6.2.1",R"CLOCK(module utest_GJB_R_5_1_ecode1 (      input   CLK            ,        input   RST            ,        input   A              ,        input   B              ,        input   [1:0] COND           ,        output  reg C              ,        output  reg D              ,        output  reg E              ,        output  F                  );    wire my_logic ;      always @(posedge RST or posedge CLK) begin : sync_proc  if (RST==1'b1)    C <= 1'b0;  else   C <= B; end      always @(posedge CLK) begin: ecode1_proc   D <= RST;                 E <= my_logic; end      my_bb u_my_bb (   .CLK (CLK ),    .RST (RST ),    .DI  (RST ),    .DO  (open)    );    assign my_logic = RST & COND[0];     endmodule)CLOCK",3},
++    {"GJB10157.6.2.2",R"CLOCK(module utest_GJB_R_5_2_ecode (      input   CLK        ,        input   RST        ,        input   A          ,        input   B          ,        input   [1:0] COND ,        output  reg C      ,        output  reg D      ,        output  reg E      ,        output  F              );    wire my_logic ;      always @(posedge RST or posedge CLK) begin : sync_proc     if (RST==1'b1)           C <= 1'b0;     else         C <= B; end    always @( posedge CLK) begin : sync_proc     if (RST==1'b1)           F <= 1'b0;     else         F <= B; end      always @(posedge CLK) begin: ecode1_proc     D <= RST;                  E <= my_logic; end      my_bb u_my_bb (      .CLK (CLK ),       .RST (RST ),       .DI  (RST ),       .DO  (open)    );    assign my_logic = RST & COND[0];    endmodule)CLOCK",1},
++    {"GJB10157.6.2.3",R"CLOCK(module utest_GJB_R_5_3_ecode1 (      input   CLK            ,        input   RST            ,        input   SET            ,        input   A              ,        input   B              ,        output  reg C              ,        output  reg D              ,        output  reg E              ,        output  F1                ,        output  F2                  );     wire my_comb_rst ;      assign my_comb_rst = A & B;                      always @(posedge my_comb_rst or posedge CLK) begin : sync_proc  if (my_comb_rst==1'b1)    C <= 1'b0;  else   C <= B; end      always @(posedge RST  or posedge CLK) begin : sync_proc2  if (RST==1'b1 || SET==1'b0)    D <= 1'b0;  else   D <= B; end     endmodule)CLOCK",1},
++    {"GJB10157.6.2.7",R"CLOCK(module utest_GJB_A_5_2_ecode1 (      input   CLK            ,        input   RST            ,        input   SET            ,        input   A              ,        input   B              ,        output  reg C              ,        output  reg D              ,        output  reg E              ,        output  F1                ,        output  F2                  );     wire my_comb_rst ;      assign my_comb_rst = A & B;                      always @(posedge my_comb_rst or posedge CLK) begin : sync_proc  if (my_comb_rst==1'b1)    C <= 1'b0;  else   C <= B; end      always @(posedge RST or posedge CLK) begin : sync_proc2  if (RST==1'b1 || SET==1'b0)    D <= 1'b0;  else   D <= B; end     endmodule)CLOCK",1},
++    {"GJB10157.6.2.8",R"CLOCK(module utest_GJB_A_5_3_ecode1 (      input   CLK            ,        input   RST            ,        input   SET            ,        input   A              ,        input   B              ,        input   [1:0] COND           ,        output  reg C              ,        output  reg D              ,        output  reg E              ,        output  F1                ,        output  F2                  );     reg my_ff_rst ;   reg my_latch_rst ;      always @(posedge CLK) begin : sync_proc1   my_ff_rst <= A;    end      always @(A,B) begin: async_proc1  if (A==1'b1)    my_latch_rst = B; end       always @(posedge my_ff_rst or posedge CLK) begin : sync_proc  if (my_ff_rst==1'b1)    C <= 1'b0;  else   C <= B; end      always @(posedge my_latch_rst or posedge CLK) begin : sync_proc2  if (my_latch_rst==1'b1)    D <= 1'b0;  else   D <= B; end     endmodule)CLOCK",1},
++    {"GJB10157.6.2.9",R"CLOCK(module utest_GJB_A_5_4_ecode1 (        input  CLK            ,          input  ARST1          ,          input  ARST2          ,           input  CLK_EN         ,           input  [2:0] A1       ,          input  [2:0] B1       ,          output reg [2:0] C1       ,           input  [0:0] A2       ,          input  [0:0] B2       ,          output [0:0] C2          );      always @(posedge ARST1 or posedge ARST2 or posedge CLK)      begin : alws_ecode1  if (ARST1==1'b1 || ARST2==1'b1)       C1[0] <= 1'b1;    else    C1[0] <= A1[0]; end       always @(posedge ARST1 or negedge ARST2 or posedge CLK)     begin : alws_ecode2  if (ARST1==1'b1 || ARST2==1'b0)       C1[1] <= 1'b0;     else    C1[1] <= A1[1]; end      always @(posedge ARST1 or posedge ARST2 or posedge CLK)     begin : alws_ecode3  if (ARST1==1'b1)    C1[2] <= 1'b0;     else if (ARST2==1'b1)       C1[2] <= 1'b1;     else    C1[2] <= A1[2]; end    endmodule)CLOCK",1},
++    {"GJB10157.7.1.2",R"CLOCK(module utest_GJB_R_6_2_ecode1  (     input    CLK            ,       input    ARST           ,            input    CLK_EN         ,               input    A1             ,       input    B1             ,       output  reg C1             ,            input    A2             ,       input    B2             ,       output   C2                 );    reg my_sig  ;   reg my_sig2  ;      always @(posedge ARST or posedge CLK) begin: my_proc_ecode1  if (ARST==1'b1)     my_sig <= 1'b0;    else    begin     my_sig <= ~my_sig;     my_sig2 <= my_sig;      end  end      always @(posedge CLK) begin: my_proc_ecode1_1    C1 <= my_sig2;                  end    endmodule)CLOCK",3},
++    {"GJB10157.7.1.3",R"CLOCK(module utest_GJB_R_6_3_ecode  (   input CLK,   input RST,   input A  ,   input B  ,   input D  ,   input E  ,   output reg C,     output reg F   );            always @(posedge RST or posedge CLK)      begin       if (RST==1'b0)	                                      C <= 1'b0;      else         C <= A | B;      end            always @(posedge CLK or negedge RST)      begin       if (RST==1'b1)	                                      F <= 1'b0;      else         F <= D | E;      end     endmodule)CLOCK",2},
++    {"GJB10157.6.1.1",R"CLOCK(module utest_GJB_R_4_1_ccode (        input  CLK            ,           input  ARST           ,           input  CLK_EN         ,           input  [0:0] A1             ,           input  [0:0] B1             ,           output reg [0:0] C1             ,           input  [0:0] A2             ,           input  [0:0] B2             ,           output reg [0:0] C2                  );                              wire clk_g2;       always @(posedge ARST, posedge CLK) begin: my_proc_ccode1  if (ARST==1'b1)     C1 <= 1'b0;    else     C1 <= A1 ^ B1; end       mmc_pll u_mmc_pll 	( 		.refclk   (CLK   ),   		.rst      (ARST  ),   		.outclk_0 (clk_g2),   		.outclk_1 (  ),       		.outclk_2 (  ),       		.outclk_3 (  ),       		.locked   (  )        	);        always @(posedge clk_g2, posedge ARST) begin: my_proc_ccode2  if (ARST==1'b1)    C2 <= 1'b0;    else    C2 <= A2 ^ B2; end    endmodule)CLOCK",0},
++    {"GJB10157.6.1.2",R"CLOCK(module utest_GJB_R_4_2_ccode1 (        input CLK           ,          input ARST          ,          input [4:0] B1      ,          output reg [4:0] C1 ,          output MY_OUT       ,          output MY_OUT2          );     always @(posedge ARST or posedge CLK) begin: my_proc_ecode1  if (ARST==1'b1)     C1[0] <= 1'b1;  else    C1[0] <= B1[0];  end   my_bb u_my_bb (  .clk (CLK),  .datain (B1),   .clko (MY_OUT2)  );   endmodule)CLOCK",0},
++    {"GJB10157.6.1.3",R"CLOCK(module utest_GJB_R_4_3_ccode (        input  CLK           ,          input  ARST          ,          input  CLK_EN        ,          input  [0:0] A1      ,          input  [0:0] B1      ,          output reg [0:0] C1  ,          input  [0:0] A2      ,          input  [0:0] B2      ,          output reg [0:0] C2      );     wire clk_g1 ;       always @(posedge ARST or posedge CLK) begin : my_proc_ccode1  if (ARST==1'b1)     C1 <= 1'b0;    else    C1 <= A1 ^ B1; end         endmodule)CLOCK",0},
++    {"GJB10157.6.1.4",R"CLOCK(module utest_GJB_A_4_1_ccode (           input         CLK           ,       input         CLK3          ,       input         ARST          ,       input         CLK_EN        ,       input  [2:0]  A1            ,       input  [2:0]  B1            ,       output [2:0]  C1            ,       input  [2:0]  A2            ,       input  [2:0]  B2            ,       output [2:0]  C2                );      reg  my_sig     ;   reg  my_sig2    ;   reg  my_sig3    ;   reg  my_sig4    ;   reg  my_sig5    ;   reg  my_sig6    ;   wire my_clk_gen ;   wire clk3_inv   ;      always @(posedge ARST, posedge CLK) begin: my_proc_ecode1_1  if (ARST==1'b1)       my_sig <= 1'b0;    else      my_sig <= ~my_sig; end    assign C1[0] = my_sig;    always @(posedge ARST, posedge CLK) begin: my_proc_ecode1_2  if (ARST==1'b1)       my_sig2 <= 1'b0;    else      my_sig2 <= ~my_sig2;                 end    assign C2[0] = my_sig2;   my_clock_gen_bb u_my_clock_gen_bb (   .CLKIN (CLK       ),     .CLKOUT(my_clk_gen)   );    always @(posedge ARST, posedge my_clk_gen) begin: my_proc_ecode2_1  if (ARST==1'b1)       my_sig3 <= 1'b0;    else      my_sig3 <= ~my_sig3; end    assign C1[1] = my_sig3;    always @(posedge ARST, posedge my_clk_gen) begin: my_proc_ecode2_2  if (ARST==1'b1)       my_sig4 <= 1'b0;    else      my_sig4 <= ~my_sig4;                  end    assign C2[1] = my_sig4;       always @(posedge ARST, negedge CLK3) begin: my_proc_ecode3_1  if (ARST==1'b1)     my_sig5 <= 1'b0;    else      my_sig5 <= ~my_sig5; end    assign C1[2] = my_sig5;  assign clk3_inv = ~CLK3;    always @(posedge ARST, posedge clk3_inv) begin: my_proc_ecode3_2  if (ARST==1'b1)       my_sig6 <= 1'b0;    else     my_sig6 <= ~my_sig6;                 end    assign C2[2] = my_sig6;  endmodule)CLOCK",0},
++    {"GJB10157.6.1.6",R"CLOCK(module utest_GJB_A_4_3_ccode (        input  CLK           ,          input  ARST          ,          input  CLK_EN        ,          input  [0:0] A1      ,          input  [0:0] B1      ,          output reg [0:0] C1  ,          input  [0:0] A2      ,          input  [0:0] B2      ,          output reg [0:0] C2      );     wire clk_g1 ;       always @(posedge ARST or posedge CLK) begin : my_proc_ccode1  if (ARST==1'b1)     C1 <= 1'b0;    else    C1 <= A1 ^ B1; end         endmodule)CLOCK",0},
++    {"GJB10157.6.2.1",R"CLOCK(module utest_GJB_R_5_1_ccode1 (      input   CLK            ,        input   RST            ,        input   A              ,        input   B              ,        input   [1:0] COND           ,        output  reg C              ,        output  reg D              ,        output  reg E              ,        output  F                  );    wire my_logic ;      always @(posedge RST or posedge CLK) begin : sync_proc  if (RST==1'b1)    C <= 1'b0;  else   C <= B; end     always @(posedge CLK) begin: ecode1_proc   D <= my_logic;                E <= my_logic; end     my_bb u_my_bb (   .CLK (CLK ),    .RST (RST ),    .DI  (A   ),    .DO  (open)    );   assign my_logic = B & COND[0];    endmodule)CLOCK",0},
++    {"GJB10157.6.2.2",R"CLOCK(module utest_GJB_R_5_2_ccode (     input   CLK         ,       input   RST         ,       input   A           ,       input   B           ,       input   [1:0] COND  ,       output  reg C       ,       output  reg D       ,       output  reg E       ,       output  F               );    wire my_logic ;      always @(posedge RST or posedge CLK) begin : sync_proc     if (RST==1'b1)          C <= 1'b0;     else         C <= B; end    always @(posedge CLK) begin: ecode1_proc     D <= my_logic;                  E <= my_logic; end    my_bb u_my_bb (      .CLK (CLK ),       .RST (RST ),       .DI  (A   ),       .DO  (open)    );  assign my_logic = B & COND[0];    endmodule)CLOCK",0},
++    {"GJB10157.6.2.3",R"CLOCK(module utest_GJB_R_5_3_ccode1 (      input   CLK            ,        input   RST            ,        input   SET            ,        input   A              ,        input   B              ,        input   [1:0] COND           ,        output  reg C              ,        output  reg D              ,        output  reg E              ,        output  F1                ,        output  F2                  );     reg my_comb_rst ;      always @(posedge CLK) begin : sync_rst  my_comb_rst <= A & B;      end       always @(posedge my_comb_rst or posedge CLK) begin : sync_proc  if (my_comb_rst==1'b1)    C <= 1'b0;  else   C <= B; end      always @(posedge RST or posedge CLK) begin : sync_proc2  if (RST==1'b1)    D <= 1'b0;  else   D <= B; end     endmodule)CLOCK",0},
++    {"GJB10157.6.2.7",R"CLOCK(module utest_GJB_A_5_2_ccode1 (      input   CLK            ,        input   RST            ,        input   SET            ,        input   A              ,        input   B              ,        input   [1:0] COND           ,        output  reg C              ,        output  reg D              ,        output  reg E              ,        output  F1                ,        output  F2                  );     reg my_comb_rst ;      always @(posedge CLK) begin : sync_rst  my_comb_rst <= A & B;      end       always @(posedge my_comb_rst or posedge CLK) begin : sync_proc  if (my_comb_rst==1'b1)    C <= 1'b0;  else   C <= B; end      always @(posedge RST or posedge CLK) begin : sync_proc2  if (RST==1'b1)    D <= 1'b0;  else   D <= B; end     endmodule)CLOCK",0},
++    {"GJB10157.6.2.8",R"CLOCK(module utest_GJB_A_5_3_ccode1 (      input   CLK            ,        input   RST            ,        input   SET            ,        input   A              ,        input   B              ,        input   [1:0] COND           ,        output  reg C              ,        output  reg D              ,        output  reg E              ,        output  reg F1                ,        output  F2                  );     wire my_bb_rst ;   wire my_comb_rst ;        always @(posedge RST or posedge CLK) begin : sync_proc  if (RST==1'b1)    C <= 1'b0;  else   C <= B; end       my_bb u_my_bb (  .CLK   (CLK      ),   .RSTO  (my_bb_rst)   );    always @(posedge my_bb_rst or posedge CLK) begin : sync_proc2  if (my_bb_rst==1'b1)    D <= 1'b0;  else   D <= B; end      assign my_comb_rst = COND[0] & COND[1];     always @(posedge my_comb_rst or posedge CLK) begin : sync_proc3  if (my_comb_rst==1'b1)    F1 <= 1'b0;  else   F1 <= B; end     endmodule)CLOCK",0},
++    {"GJB10157.6.2.9",R"CLOCK(module utest_GJB_A_5_4_ccode1 (        input  CLK            ,          input  ARST1          ,          input  ARST2          ,           input  CLK_EN         ,           input  [2:0] A1       ,          input  [2:0] B1       ,          output reg [2:0] C1       ,           input  [0:0] A2       ,          input  [0:0] B2       ,          output [0:0] C2          );      always @(posedge ARST1 or posedge CLK) begin : alws_ecode1  if (ARST1==1'b1)    C1[0] <= 1'b1;    else    C1[0] <= A1[0]; end       always @(posedge ARST1 or posedge CLK) begin : alws_ecode2  if (ARST1==1'b1)    C1[1] <= 1'b0;     else    C1[1] <= A1[1]; end     endmodule)CLOCK",0},
++    {"GJB10157.7.1.2",R"CLOCK(module utest_GJB_R_6_2_ccode1  (     input    CLK            ,       input    ARST           ,            input    CLK_EN         ,               input    A1             ,       input    B1             ,       output reg  C1             ,            input    A2             ,       input    B2             ,       output   C2                 );    reg my_sig  ;   reg my_sig2  ;    assign C2=my_sig2;    always @(posedge ARST or posedge CLK) begin: my_proc_ecode1  if (ARST==1'b1) begin      my_sig <= 1'b0;        my_sig2 <= 1'b0;      end    else    begin     my_sig <= ~my_sig;     my_sig2 <= B2;     end  end      always @(posedge ARST or posedge CLK) begin: my_proc_ecode1_1  if (ARST==1'b1)     C1 <= 1'b0;  else    C1 <= A1;                end    endmodule)CLOCK",0},
++    {"GJB10157.7.1.3",R"CLOCK(module utest_GJB_R_6_3_ccode  (   input CLK,   input RST,   input A  ,   input B  ,   input D  ,   input E  ,   output reg C,     output reg F   );            always @(posedge RST or posedge CLK)      begin       if (RST==1'b1)	                                   C <= 1'b0;      else         C <= A | B;      end            always @(posedge CLK or negedge RST)      begin       if (RST==1'b0)	                                   F <= 1'b0;      else         F <= D | E;      end     endmodule)CLOCK",0},
++};

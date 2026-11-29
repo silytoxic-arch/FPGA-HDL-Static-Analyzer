@@ -21,11 +21,11 @@ FrontendSourceView::FrontendSourceView(const core::SourceFile& original,
     const FrontendPreprocessorResult& frontend):original_(original),frontend_(frontend),
     originalLines_(lineStarts(original.content())),expandedLines_(lineStarts(frontend.source.content())) {}
 
-core::SourceLocation FrontendSourceView::report(const core::SourceLocation& parsed) const {
-    if(parsed.file.empty() || parsed.file.lexically_normal()!=input().path().lexically_normal()) return parsed;
+SourceLocationReport FrontendSourceView::reportLocation(const core::SourceLocation& parsed) const {
+    if(parsed.file.empty() || parsed.file.lexically_normal()!=input().path().lexically_normal()) return {parsed,false};
     auto origin=frontend_.origin(parsed.line);
     for(const auto& file:frontend_.ambiguousInputFiles)
-        if(file.lexically_normal()==origin.file.lexically_normal()) return origin;
+        if(file.lexically_normal()==origin.file.lexically_normal()) return {origin,false};
     // Equality of whole lines plus the parser's own offset/column agreement is
     // a bounded proof of unchanged literal coordinates. Macro/include/line
     // origins without that proof retain the established column 1/offset 0.
@@ -38,16 +38,23 @@ core::SourceLocation FrontendSourceView::report(const core::SourceLocation& pars
            parsed.byteOffset==expandedLines_[parsed.line-1]+parsed.column-1) {
             origin.column=parsed.column;
             origin.byteOffset=originalLines_[origin.line-1]+parsed.column-1;
+            return {origin,true};
         }
     }
-    return origin;
+    return {origin,false};
 }
-core::SourceLocation FrontendSourceView::report(std::size_t line,std::size_t column) const {
+core::SourceLocation FrontendSourceView::report(const core::SourceLocation& parsed) const {
+    return reportLocation(parsed).location;
+}
+SourceLocationReport FrontendSourceView::reportLocation(std::size_t line,std::size_t column) const {
     core::SourceLocation parsed{input().path(),line,column,0};
     if(line>0 && line<=expandedLines_.size() && column>0 &&
        column<=lineText(input().content(),expandedLines_,line).size()+1)
         parsed.byteOffset=expandedLines_[line-1]+column-1;
-    return report(parsed);
+    return reportLocation(parsed);
+}
+core::SourceLocation FrontendSourceView::report(std::size_t line,std::size_t column) const {
+    return reportLocation(line,column).location;
 }
 
 void FrontendSourceView::reportProcess(SequentialProcessInfo& process) const {

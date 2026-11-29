@@ -1,6 +1,7 @@
 #include "analysis/standard_evaluator.h"
 
 #include "analysis/analyzer.h"
+#include "analysis/timing_model_merge.h"
 #include "analysis/standard_profiles.h"
 #include "parser/design_parser.h"
 #include "parser/preprocessor.h"
@@ -98,7 +99,9 @@ struct ExpandedWidthProject {
 template<class Check>
 void forExpandedRuleRoots(AnalysisResult& result,
     std::span<const core::SourceFile> sources, const FrontendInputMap& inputs, Check check) {
+    std::size_t inputOrdinal{};
     for(const auto& original:sources) {
+        const auto rootOrdinal=inputOrdinal++;
         if(original.language()!=core::HdlLanguage::Verilog &&
            original.language()!=core::HdlLanguage::SystemVerilog) continue;
         const auto found=inputs.find(&original);
@@ -109,10 +112,12 @@ void forExpandedRuleRoots(AnalysisResult& result,
         check(view.input());
         for(auto at=first;at<result.violations.size();++at) {
             auto& violation=result.violations[at];
-            const auto location=view.report(violation.line,violation.column);
-            violation.file=location.file;
-            violation.line=location.line;
-            violation.column=location.column;
+            const auto mapped=view.reportLocation(violation.line,violation.column);
+            violation.identity=DiagnosticIdentity{rootOrdinal,"expanded:"+violation.ruleId,at-first,
+                {view.input().path(),violation.line,violation.column,0},!mapped.exactToken};
+            violation.file=mapped.location.file;
+            violation.line=mapped.location.line;
+            violation.column=mapped.location.column;
         }
     }
 }
@@ -13035,6 +13040,33 @@ void checkVhdlClockAsControl(AnalysisResult& result, const core::SourceFile& sou
     }
 }
 
+void checkExpandedClockAndResetRules(AnalysisResult& result,
+    std::span<const core::SourceFile> sources,const AnalysisOptions& options,
+    const FrontendInputMap& inputs) {
+    forExpandedRuleRoots(result,sources,inputs,[&](const core::SourceFile& source) {
+        AnalysisResult model;
+        model.structure=parser::parseDesignUnits(source);
+        for(auto& timing:parser::extractTimingInfo(source))mergeTimingInfo(model,std::move(timing));
+        const auto tokens=standardTokens(source);
+        checkRegisterOutputUsedAsClock(model, source);
+        checkSequentiallyGeneratedAsyncReset(model, source, tokens);
+        checkFlipFlopAsyncResetCoverage(model, source, tokens);
+        checkResetConditionEdgePolarity(model, source, tokens);
+        checkAsyncResetConnectedToNonResetUse(model, source, tokens);
+        checkSynchronousUseOfAsynchronousReset(model, source, tokens);
+        checkClockUsedAsData(model, source, tokens);
+        checkCombinationalOutputUsedAsClock(model, source, tokens);
+        checkCombinationalOutputUsedAsAsyncReset(model, source, tokens);
+        checkMixedClockEdges(model, source, tokens);
+        checkGatedClocks(model, source, tokens);
+        checkMultipleClockDomains(model, source, tokens, options);
+        checkMixedAsynchronousSetReset(model, source, tokens);
+        result.violations.insert(result.violations.end(),
+            std::make_move_iterator(model.violations.begin()),
+            std::make_move_iterator(model.violations.end()));
+    });
+}
+
 void directChecks(AnalysisResult& result, const core::SourceFile& source,
                   std::string_view standardId, const AnalysisOptions& options,
                   const parser::FrontendPreprocessorResult* expandedFrontend,
@@ -14520,22 +14552,9 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
             checkTopLevelVerilogGlueLogic(result, source, activeTokens, options);
             checkNonTopVerilogHierarchyLogic(result, source, activeTokens, options);
             checkRegisteredVerilogModuleOutputs(result, source, activeTokens);
-            checkRegisterOutputUsedAsClock(result, source);
-            checkSequentiallyGeneratedAsyncReset(result, source, activeTokens);
-            checkFlipFlopAsyncResetCoverage(result, source, activeTokens);
-            checkResetConditionEdgePolarity(result, source, activeTokens);
             checkLatchMixedWithCombinationalLogic(result, source, activeTokens);
             checkCombinationalTristateEnable(result, source, activeTokens);
             checkInternalVerilogTristate(result, source, activeTokens);
-            checkAsyncResetConnectedToNonResetUse(result, source, activeTokens);
-            checkSynchronousUseOfAsynchronousReset(result, source, activeTokens);
-            checkClockUsedAsData(result, source, activeTokens);
-            checkCombinationalOutputUsedAsClock(result, source, activeTokens);
-            checkCombinationalOutputUsedAsAsyncReset(result, source, activeTokens);
-            checkMixedClockEdges(result, source, activeTokens);
-            checkGatedClocks(result, source, activeTokens);
-            checkMultipleClockDomains(result, source, activeTokens, options);
-            checkMixedAsynchronousSetReset(result, source, activeTokens);
             // Native GJB10157.10.3/.10.4 share the recovered FSM relation
             // model.  FUN_18050d6e0 reports .10.3 only when its synthetic
             // `init` relation is absent; FUN_1805138b0 reports .10.4 only for
@@ -17604,6 +17623,8 @@ static void evaluateStandardProfile(AnalysisResult& result,
             frontendModules,frontendModuleIndexKnown);
     }
     if (profile->id == "GJB10157-2021")
+        checkExpandedClockAndResetRules(result,sources,options,frontendBySource);
+    if (profile->id == "GJB10157-2021")
         checkNativeVerilogParameterReuse(result, sources, options,frontendBySource);
     if (profile->id == "GJB10157-2021")
         checkNativeVerilogLineLength(result, sources, options,frontendBySource);
@@ -17719,12 +17740,29 @@ static void evaluateStandardProfile(AnalysisResult& result,
         if (violation.ruleId.starts_with("GJB")) standardized.push_back(violation);
     }
     result.violations = std::move(standardized);
-    std::ranges::sort(result.violations, [](const auto& left, const auto& right) {
-        return std::tie(left.file, left.line, left.column, left.ruleId, left.message) <
-               std::tie(right.file, right.line, right.column, right.ruleId, right.message);
+    const auto displayKey=[](const auto& value) {
+        return std::tie(value.file,value.line,value.column,value.ruleId,value.message);
+    };
+    const auto identityKey=[](const DiagnosticIdentity& value) {
+        return std::tie(value.inputOrdinal,value.producer,value.occurrence,
+            value.parsedLocation.file,value.parsedLocation.line,value.parsedLocation.column,
+            value.parsedLocation.byteOffset);
+    };
+    std::ranges::sort(result.violations,[&](const auto& left,const auto& right) {
+        if(displayKey(left)!=displayKey(right))return displayKey(left)<displayKey(right);
+        if(left.identity.has_value()!=right.identity.has_value())return !left.identity;
+        return left.identity&&identityKey(*left.identity)<identityKey(*right.identity);
     });
     result.violations.erase(std::unique(result.violations.begin(), result.violations.end(),
-        [](const auto& left, const auto& right) {
+        [&](const auto& left, const auto& right) {
+            if(displayKey(left)!=displayKey(right))return false;
+            if(left.identity&&right.identity)
+                return identityKey(*left.identity)==identityKey(*right.identity);
+            // An identified occurrence and an untracked legacy report are
+            // not proof of the same event, even at an exact display location.
+            if(left.identity.has_value()!=right.identity.has_value())return false;
+            // Legacy producers without provenance retain their native object/pair
+            // multiplicity contracts. New expanded producers use identity above.
             // These native rules emit once per admitted AST object/pair. Their
             // byte-for-byte identical diagnostics therefore carry multiplicity.
             if ((left.ruleId == "GJB9765.4.10.h" &&

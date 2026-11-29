@@ -99,7 +99,8 @@ private:
     [[nodiscard]] AnalysisResult
     analyzeSourceImpl(const core::SourceFile& source, bool runTimingRules,
                       const parser::FrontendPreprocessorResult* frontend,
-                      std::vector<parser::DesignUnitInfo>* sourceBoundStructure=nullptr) const;
+                      std::vector<parser::DesignUnitInfo>* sourceBoundStructure=nullptr,
+                      std::size_t inputOrdinal=0) const;
 
     AnalysisOptions options_;
 };

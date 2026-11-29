@@ -9,6 +9,8 @@
 #include <iostream>
 #include <tuple>
 
+#include "expanded_clock_reset_fixtures.inc"
+
 int main() {
     using namespace fpga;
     int failures=0,checks=0;
@@ -685,6 +687,36 @@ int main() {
         {root,core::HdlLanguage::SystemVerilog,paramZ+"\n"},
         {root,core::HdlLanguage::SystemVerilog,paramA+"\n"}});
     checkReuse(samePathReuse,1);
+
+    for(const auto& fixture:ClockResetFixtures) {
+        const std::string code=fixture.code;
+        const auto literal=lint(code+"\n");
+        const auto macro=lint("`define WHOLE "+code+"\n`WHOLE\n");
+        const auto actualLiteral=count(literal,fixture.clause);
+        const auto actualMacro=count(macro,fixture.clause);
+        if(actualLiteral!=fixture.count||actualMacro!=fixture.count)
+            std::cerr<<"clock/reset fixture "<<fixture.clause<<" expected "<<fixture.count<<" literal "<<actualLiteral<<" macro "<<actualMacro<<'\n';
+        check(actualLiteral==fixture.count,"clock/reset literal retains bounded predicate result");
+        check(actualMacro==fixture.count,"clock/reset macro uses the same virtual timing and structure model");
+        for(const auto& v:macro.violations)if(v.ruleId==fixture.clause)
+            check(v.file==root&&v.line==2&&v.column==1&&v.identity.has_value(),
+                "clock/reset diagnostics keep distinct identities at invocation origin");
+        {std::ofstream file(base/"clock_reset.vh");file<<code<<'\n';}
+        check(count(lint("`include \"clock_reset.vh\"\n"),fixture.clause)==fixture.count,
+            "clock/reset included design uses consumed source");
+        check(count(lint("`ifdef NEVER_DEFINED\n"+code+"\n`endif\n"),fixture.clause)==0,
+            "inactive clock/reset designs are excluded");
+    }
+
+    analysis::AnalysisOptions clockTopOptions;clockTopOptions.standardId="GJB10157-2021";clockTopOptions.topModule="clock_top";
+    for(const auto& secondClock:std::vector<std::string>{"clk_b","clk_a"}) {
+        const std::string code="module clock_top(input clk_a,clk_b,d,output reg q0,q1);always @(posedge clk_a)q0<=d;always @(negedge "+secondClock+")q1<=d;endmodule";
+        const auto literal=analysis::Analyzer(clockTopOptions).analyzeSource({root,core::HdlLanguage::SystemVerilog,code+"\n"});
+        const auto macro=analysis::Analyzer(clockTopOptions).analyzeSource({root,core::HdlLanguage::SystemVerilog,"`define WHOLE "+code+"\n`WHOLE\n"});
+        const int expected=secondClock=="clk_a"?0:1;
+        check(count(literal,"GJB10157.6.1.7")==expected,"selected top clock-domain relation keeps signal identity across polarities");
+        check(count(macro,"GJB10157.6.1.7")==expected,"macro selected top uses matching virtual timing model");
+    }
     std::cout<<checks<<" checks, "<<failures<<" failures\n";
     return failures?1:0;
 }

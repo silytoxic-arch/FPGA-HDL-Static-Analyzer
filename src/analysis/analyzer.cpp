@@ -1,4 +1,5 @@
 #include "analysis/analyzer.h"
+#include "analysis/timing_model_merge.h"
 #include "analysis/rule_catalog.h"
 #include "analysis/standard_evaluator.h"
 #include "analysis/standard_profiles.h"
@@ -905,6 +906,23 @@ void analyzeStructure(AnalysisResult& result, const AnalysisOptions& options) {
     }
 }
 
+// Expand Verilog once in the caller's source order, for generic and standard analysis.
+// Every later consumer receives the same immutable per-root result.
+std::vector<std::optional<parser::FrontendPreprocessorResult>> prepareFrontendInputs(
+    std::span<const core::SourceFile> sources,const AnalysisOptions& options) {
+    std::vector<std::optional<parser::FrontendPreprocessorResult>> inputs(sources.size());
+    if(options.countOnly) return inputs;
+    parser::FrontendPreprocessorSession session;
+    for(std::size_t i=0;i<sources.size();++i) {
+        if(sources[i].language()!=core::HdlLanguage::Verilog &&
+           sources[i].language()!=core::HdlLanguage::SystemVerilog) continue;
+        inputs[i]=session.expand(sources[i],{options.includeDirectories,options.defines});
+    }
+    return inputs;
+}
+
+} // namespace
+
 void mergeTimingInfo(AnalysisResult& result, parser::UnitTimingInfo timing) {
     std::vector<parser::DesignUnitInfo*> matches;
     for (auto& candidate : result.structure) {
@@ -978,22 +996,6 @@ void mergeTimingInfo(AnalysisResult& result, parser::UnitTimingInfo timing) {
     }
 }
 
-// Expand Verilog once in the caller's source order, for generic and standard analysis.
-// Every later consumer receives the same immutable per-root result.
-std::vector<std::optional<parser::FrontendPreprocessorResult>> prepareFrontendInputs(
-    std::span<const core::SourceFile> sources,const AnalysisOptions& options) {
-    std::vector<std::optional<parser::FrontendPreprocessorResult>> inputs(sources.size());
-    if(options.countOnly) return inputs;
-    parser::FrontendPreprocessorSession session;
-    for(std::size_t i=0;i<sources.size();++i) {
-        if(sources[i].language()!=core::HdlLanguage::Verilog &&
-           sources[i].language()!=core::HdlLanguage::SystemVerilog) continue;
-        inputs[i]=session.expand(sources[i],{options.includeDirectories,options.defines});
-    }
-    return inputs;
-}
-
-} // namespace
 
 Analyzer::Analyzer(AnalysisOptions options) : options_(std::move(options)) {}
 
@@ -1023,7 +1025,8 @@ AnalysisResult Analyzer::analyzeSource(const core::SourceFile& source) const {
 AnalysisResult Analyzer::analyzeSourceImpl(const core::SourceFile& source,
                                            bool runTimingRules,
                                            const parser::FrontendPreprocessorResult* frontend,
-                                           std::vector<parser::DesignUnitInfo>* sourceBoundStructure) const {
+                                           std::vector<parser::DesignUnitInfo>* sourceBoundStructure,
+                                           std::size_t inputOrdinal) const {
     AnalysisResult result;
     result.severityOverrides = options_.severityOverrides;
     result.standardId = options_.standardId;
@@ -1089,14 +1092,20 @@ AnalysisResult Analyzer::analyzeSourceImpl(const core::SourceFile& source,
         std::ranges::none_of(parser::tokenize(source),[](const auto& token){return token.text=="`";});
     const auto syntaxIssues=modelAdmitted ? parser::checkSyntax(*modelInput) :
         physicalSyntaxFallback ? parser::checkSyntax(source) : std::vector<parser::SyntaxIssue>{};
+    std::size_t syntaxOccurrence{};
     for (const auto& issue : syntaxIssues) {
         const auto at=sourceView && !physicalSyntaxFallback ? sourceView->report(issue.location) : issue.location;
         addViolation(result, issue.ruleId, Severity::Error, issue.message,
                      "The HDL source is structurally malformed, so later lint results may be incomplete.",
                      "Correct the source syntax at this location and run the analyzer again.",
                      at.file, at.line, at.column);
+        if(sourceView && !physicalSyntaxFallback)
+            result.violations.back().identity=DiagnosticIdentity{inputOrdinal,issue.ruleId,
+                syntaxOccurrence,issue.location,!sourceView->reportLocation(issue.location).exactToken};
+        ++syntaxOccurrence;
     }
     const auto semanticIssues=modelAdmitted ? parser::analyzeSemantics(*modelInput) : std::vector<parser::SemanticIssue>{};
+    std::size_t semanticOccurrence{};
     for (const auto& issue : semanticIssues) {
         const auto at=sourceView ? sourceView->report(issue.location) : issue.location;
         const auto definition = findRule(issue.ruleId);
@@ -1104,6 +1113,10 @@ AnalysisResult Analyzer::analyzeSourceImpl(const core::SourceFile& source,
         addViolation(result, issue.ruleId, severity, issue.message,
                      issue.description, issue.recommendation, at.file,
                      at.line, at.column, issue.designUnit, issue.signal);
+        if(sourceView)
+            result.violations.back().identity=DiagnosticIdentity{inputOrdinal,issue.ruleId,
+                semanticOccurrence,issue.location,!sourceView->reportLocation(issue.location).exactToken};
+        ++semanticOccurrence;
     }
     const auto rawLines = splitLines(source.content());
     analyzeCommon(source, rawLines, result);
@@ -1187,7 +1200,7 @@ AnalysisResult Analyzer::analyzeSources(const std::vector<core::SourceFile>& sou
     std::vector<core::SourceFile> preprocessedVhdlSources;
     for (std::size_t index=0;index<sources.size();++index) {
         const auto& source=sources[index];
-        auto result = analyzeSourceImpl(source,false,frontendViews[index],&sourceBoundStructure);
+        auto result = analyzeSourceImpl(source,false,frontendViews[index],&sourceBoundStructure,index);
         combined.filesAnalyzed += result.filesAnalyzed;
         for (const auto& file : result.lineStatistics.files) combined.lineStatistics.append(file);
         combined.designUnits += result.designUnits;

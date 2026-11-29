@@ -1,0 +1,11 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "engine": "Ghidra 12.1.4; valid project, explicit entry preparation, -noanalysis",
+  "entries": [
+    "0x180547580",
+    "0x1806e8d60",
+    "0x1805629e0",
+    "0x1806f6280"
+  ],
+  "boundary": "Static revalidation only; no target execution or full native frontend equivalence. Survey grouping is candidate evidence, not native conformance."
+}

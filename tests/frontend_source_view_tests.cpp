@@ -23,6 +23,8 @@ int main() {
     const auto parsed=parser::parseDesignUnits(view.input());
     check(view.admitted()&&parsed.size()==1,"a literal root is admitted through the typed expanded view");
     if(parsed.size()!=1) return 1;
+    check(view.reportLocation(parsed.front().location).exactToken,
+        "unchanged literal line and parsed offset prove exact token identity");
     const auto reported=view.report(parsed.front());
     check(reported.location.file==literal.path()&&reported.location.line==1&&reported.location.column==8&&
           reported.location.byteOffset==literal.content().find("literal_owner"),"literal module coordinates retain the original precise column and byte offset");

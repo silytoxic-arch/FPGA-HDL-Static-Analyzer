@@ -1,0 +1,17 @@
+{
+  "pass": 142,
+  "boundary": "Static native candidates + independent product provenance/routing; no vendor execution",
+  "files": [
+    "reverse-tools/evidence/t_linter_pass142/acquisition.json#sha256=8e494fe0a2402c5c4d3d8c4c91f8376a496235b0b77a75f7413ebf67b00789e9",
+    "reverse-tools/evidence/t_linter_pass142/diagnostic_identity_and_clock_rules.patch#sha256=2fc41d6a44e586bab4e62297a166989067ceece7e55226875cd7998a67f527b0",
+    "reverse-tools/evidence/t_linter_pass142/generic_before.json#sha256=8d59de1d355b7cd1c7e383161eab6fcddde1d55cde6a36e4451796867af173a2",
+    "reverse-tools/evidence/t_linter_pass142/native_assignment_candidates.txt#sha256=cc4859586932aa43c8bdf2b3719a58ef98b1759fdb0199b7612143fdeb6fd6c7",
+    "reverse-tools/evidence/t_linter_pass142/native_clock_reset_entries.txt#sha256=82aa1e0f11fd4ab8150a4806c2cb7b18da3d6ca5ba04ba58ec9164b1c24057cb",
+    "reverse-tools/evidence/t_linter_pass142/repro/counts_after.json#sha256=29cb2ad8800b5b5eadc8386727ff0b142260d39818b2f70aa57381526d5302c1",
+    "reverse-tools/evidence/t_linter_pass142/repro/literal.sv#sha256=a780957edcf49dacb58b60d505f84ce24351ca8cc08dc121150f7674b5f7549a",
+    "reverse-tools/evidence/t_linter_pass142/repro/macro.sv#sha256=d78fd2ca627f5a8524fcc8edfd5816357b66addfdaadc24563e80123c691b2f3",
+    "reverse-tools/evidence/t_linter_pass142/survey_after.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
+    "reverse-tools/evidence/t_linter_pass142/survey_before.json#sha256=69086453f86594830e87f2c579388f962e19ef0ed15b5217f87c068971202be2",
+    "reverse-tools/evidence/t_linter_pass142/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
+  ]
+}
