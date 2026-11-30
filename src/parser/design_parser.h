@@ -15,6 +15,11 @@ struct HdlToken {
     std::size_t line;
     std::size_t column;
     std::size_t offset;
+    // Exclusive raw-source end of normalized Verilog literal tokens. Syntax
+    // starts stay above; zero denotes an unpopulated/legacy token span.
+    std::size_t endLine{};
+    std::size_t endColumn{};
+    std::size_t endOffset{};
 };
 
 [[nodiscard]] std::vector<HdlToken> tokenize(const core::SourceFile& source);

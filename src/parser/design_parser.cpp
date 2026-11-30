@@ -28,6 +28,65 @@ bool identifierContinue(unsigned char character) {
     return std::isalnum(character) || character == '_' || character == '$';
 }
 
+struct VerilogNumberSpan {
+    std::string value;
+    std::size_t end;
+};
+
+// Native default lexer accepts whitespace and ordinary comments in both
+// initial and BASED_CONST start states. These are lexical spans, not an
+// assertion about later AST folding or all malformed-number recovery.
+std::optional<std::size_t> skipNumberTrivia(std::string_view text,std::size_t at) {
+    for(;;) {
+        while(at<text.size()&&std::isspace(static_cast<unsigned char>(text[at])))++at;
+        if(at+1<text.size()&&text.substr(at,2)=="//") {
+            at=text.find('\n',at+2);
+            if(at==std::string_view::npos)return text.size();
+            continue;
+        }
+        if(at+1<text.size()&&text.substr(at,2)=="/*") {
+            const auto close=text.find("*/",at+2);
+            if(close==std::string_view::npos)return std::nullopt;
+            at=close+2;continue;
+        }
+        return at;
+    }
+}
+std::optional<VerilogNumberSpan> verilogNumberSpan(std::string_view text,std::size_t begin) {
+    auto at=begin;
+    const auto digit=[](char c){return c>='0'&&c<='9';};
+    std::string value;
+    if(at<text.size()&&digit(text[at])) {
+        while(at<text.size()&&(digit(text[at])||text[at]=='_'))value+=text[at++];
+        const auto quote=skipNumberTrivia(text,at);
+        if(!quote)return std::nullopt;
+        at=*quote;
+    }
+    if(at>=text.size()||text[at]!='\'')return std::nullopt;
+    const bool unsized=value.empty();
+    value+=text[at++];
+    if(unsized&&at<text.size()&&std::string_view("01xXzZ").find(text[at])!=std::string_view::npos) {
+        value+=text[at++];
+        if(at<text.size()&&identifierContinue(static_cast<unsigned char>(text[at])))return std::nullopt;
+        return VerilogNumberSpan{std::move(value),at};
+    }
+    if(at<text.size()&&(text[at]=='s'||text[at]=='S'))value+=text[at++];
+    if(at>=text.size()||std::string_view("bBoOdDhH").find(text[at])==std::string_view::npos)
+        return std::nullopt;
+    value+=text[at++];
+    const auto payload=skipNumberTrivia(text,at);
+    if(!payload)return std::nullopt;
+    at=*payload;
+    const auto basedDigit=[&](char c) {
+        return digit(c)||(c>='a'&&c<='f')||(c>='A'&&c<='F')||c=='x'||c=='X'||c=='z'||c=='Z'||c=='?';
+    };
+    if(at>=text.size()||!basedDigit(text[at]))return std::nullopt;
+    while(at<text.size()&&(basedDigit(text[at])||text[at]=='_'))value+=text[at++];
+    // Do not reinterpret a prefix of an unsupported/malformed identifier.
+    if(at<text.size()&&identifierContinue(static_cast<unsigned char>(text[at])))return std::nullopt;
+    return VerilogNumberSpan{std::move(value),at};
+}
+
 std::vector<Token> lex(const core::SourceFile& source) {
     const auto& text = source.content();
     const bool vhdl = source.language() == core::HdlLanguage::Vhdl;
@@ -82,6 +141,14 @@ std::vector<Token> lex(const core::SourceFile& source) {
             tokens.push_back({TokenKind::Identifier, text.substr(begin, i - begin),
                               tokenLine, tokenColumn, tokenOffset});
             continue;
+        }
+        if (!vhdl && (std::isdigit(character) || text[i]=='\'')) {
+            if(auto number=verilogNumberSpan(text,i)) {
+                while(i<number->end)advance(text[i],i,line,column);
+                tokens.push_back({TokenKind::Number,std::move(number->value),
+                    tokenLine,tokenColumn,tokenOffset,line,column,i});
+                continue;
+            }
         }
         if (identifierStart(character)) {
             const auto begin = i;

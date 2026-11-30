@@ -1,0 +1,102 @@
+[
+  {
+    "case": "arithmetic_0.sv",
+    "literal": "8'hx",
+    "rule": "R-9-5",
+    "current265": 1,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "default_x_0.sv",
+    "literal": "8'hx",
+    "rule": "A-11-3",
+    "current265": 1,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "arithmetic_1.sv",
+    "literal": "8 'h x",
+    "rule": "R-9-5",
+    "current265": 0,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "default_x_1.sv",
+    "literal": "8 'h x",
+    "rule": "A-11-3",
+    "current265": 0,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "arithmetic_2.sv",
+    "literal": "8'h x",
+    "rule": "R-9-5",
+    "current265": 0,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "default_x_2.sv",
+    "literal": "8'h x",
+    "rule": "A-11-3",
+    "current265": 0,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "arithmetic_3.sv",
+    "literal": "'h x",
+    "rule": "R-9-5",
+    "current265": 0,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "default_x_3.sv",
+    "literal": "'h x",
+    "rule": "A-11-3",
+    "current265": 0,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "arithmetic_4.sv",
+    "literal": "8'h\nx",
+    "rule": "R-9-5",
+    "current265": 0,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  },
+  {
+    "case": "default_x_4.sv",
+    "literal": "8'h\nx",
+    "rule": "A-11-3",
+    "current265": 0,
+    "preprocessorIssues": 0,
+    "expectedFromSupportedNativeTokenSequence": 1,
+    "boundary": "Bounded native grammar/lexer expectation only; no target execution",
+    "syntaxIssues": []
+  }
+]

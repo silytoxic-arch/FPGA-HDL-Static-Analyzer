@@ -1,0 +1,180 @@
+diff --git a/src/analysis/standard_evaluator.cpp b/src/analysis/standard_evaluator.cpp
+index b30b4ae..56b07f8 100644
+--- a/src/analysis/standard_evaluator.cpp
++++ b/src/analysis/standard_evaluator.cpp
+@@ -7671,7 +7671,8 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+             for (const auto& assignment : assignments.assignments) {
+                 const bool eligibleUnknown=std::ranges::any_of(assignment.unknownLiteralIndices,
+                     [&](std::size_t literal) {
+-                        return (encodedUnknownMask(tokens[literal])&1U)!=0&&nativeLine(tokens[literal].line)!=
++                        return (encodedUnknownMask(tokens[literal])&1U)!=0&&
++                            nativeLine(tokens[literal].endLine?tokens[literal].endLine:tokens[literal].line)!=
+                             nativeDefaultCases.back().moduleConstructorLine;
+                     });
+                 if (!eligibleUnknown) continue;
+diff --git a/src/parser/design_parser.cpp b/src/parser/design_parser.cpp
+index 84654da..1637d42 100644
+--- a/src/parser/design_parser.cpp
++++ b/src/parser/design_parser.cpp
+@@ -28,6 +28,65 @@ bool identifierContinue(unsigned char character) {
+     return std::isalnum(character) || character == '_' || character == '$';
+ }
+ 
++struct VerilogNumberSpan {
++    std::string value;
++    std::size_t end;
++};
++
++// Native default lexer accepts whitespace and ordinary comments in both
++// initial and BASED_CONST start states. These are lexical spans, not an
++// assertion about later AST folding or all malformed-number recovery.
++std::optional<std::size_t> skipNumberTrivia(std::string_view text,std::size_t at) {
++    for(;;) {
++        while(at<text.size()&&std::isspace(static_cast<unsigned char>(text[at])))++at;
++        if(at+1<text.size()&&text.substr(at,2)=="//") {
++            at=text.find('\n',at+2);
++            if(at==std::string_view::npos)return text.size();
++            continue;
++        }
++        if(at+1<text.size()&&text.substr(at,2)=="/*") {
++            const auto close=text.find("*/",at+2);
++            if(close==std::string_view::npos)return std::nullopt;
++            at=close+2;continue;
++        }
++        return at;
++    }
++}
++std::optional<VerilogNumberSpan> verilogNumberSpan(std::string_view text,std::size_t begin) {
++    auto at=begin;
++    const auto digit=[](char c){return c>='0'&&c<='9';};
++    std::string value;
++    if(at<text.size()&&digit(text[at])) {
++        while(at<text.size()&&(digit(text[at])||text[at]=='_'))value+=text[at++];
++        const auto quote=skipNumberTrivia(text,at);
++        if(!quote)return std::nullopt;
++        at=*quote;
++    }
++    if(at>=text.size()||text[at]!='\'')return std::nullopt;
++    const bool unsized=value.empty();
++    value+=text[at++];
++    if(unsized&&at<text.size()&&std::string_view("01xXzZ").find(text[at])!=std::string_view::npos) {
++        value+=text[at++];
++        if(at<text.size()&&identifierContinue(static_cast<unsigned char>(text[at])))return std::nullopt;
++        return VerilogNumberSpan{std::move(value),at};
++    }
++    if(at<text.size()&&(text[at]=='s'||text[at]=='S'))value+=text[at++];
++    if(at>=text.size()||std::string_view("bBoOdDhH").find(text[at])==std::string_view::npos)
++        return std::nullopt;
++    value+=text[at++];
++    const auto payload=skipNumberTrivia(text,at);
++    if(!payload)return std::nullopt;
++    at=*payload;
++    const auto basedDigit=[&](char c) {
++        return digit(c)||(c>='a'&&c<='f')||(c>='A'&&c<='F')||c=='x'||c=='X'||c=='z'||c=='Z'||c=='?';
++    };
++    if(at>=text.size()||!basedDigit(text[at]))return std::nullopt;
++    while(at<text.size()&&(basedDigit(text[at])||text[at]=='_'))value+=text[at++];
++    // Do not reinterpret a prefix of an unsupported/malformed identifier.
++    if(at<text.size()&&identifierContinue(static_cast<unsigned char>(text[at])))return std::nullopt;
++    return VerilogNumberSpan{std::move(value),at};
++}
++
+ std::vector<Token> lex(const core::SourceFile& source) {
+     const auto& text = source.content();
+     const bool vhdl = source.language() == core::HdlLanguage::Vhdl;
+@@ -83,6 +142,14 @@ std::vector<Token> lex(const core::SourceFile& source) {
+                               tokenLine, tokenColumn, tokenOffset});
+             continue;
+         }
++        if (!vhdl && (std::isdigit(character) || text[i]=='\'')) {
++            if(auto number=verilogNumberSpan(text,i)) {
++                while(i<number->end)advance(text[i],i,line,column);
++                tokens.push_back({TokenKind::Number,std::move(number->value),
++                    tokenLine,tokenColumn,tokenOffset,line,column,i});
++                continue;
++            }
++        }
+         if (identifierStart(character)) {
+             const auto begin = i;
+             while (i < text.size() && identifierContinue(static_cast<unsigned char>(text[i]))) {
+diff --git a/src/parser/design_parser.h b/src/parser/design_parser.h
+index a2caf32..374f1f1 100644
+--- a/src/parser/design_parser.h
++++ b/src/parser/design_parser.h
+@@ -15,6 +15,11 @@ struct HdlToken {
+     std::size_t line;
+     std::size_t column;
+     std::size_t offset;
++    // Exclusive raw-source end of normalized Verilog literal tokens. Syntax
++    // starts stay above; zero denotes an unpopulated/legacy token span.
++    std::size_t endLine{};
++    std::size_t endColumn{};
++    std::size_t endOffset{};
+ };
+ 
+ [[nodiscard]] std::vector<HdlToken> tokenize(const core::SourceFile& source);
+diff --git a/tests/frontend_preprocessor_tests.cpp b/tests/frontend_preprocessor_tests.cpp
+index 11bc8b6..f278a26 100644
+--- a/tests/frontend_preprocessor_tests.cpp
++++ b/tests/frontend_preprocessor_tests.cpp
+@@ -1128,6 +1128,60 @@ int main() {
+     checkStates(rootStates,"GJB10157.8.5",1,0,"same-path input roots retain independent case conversion caches");
+     for(const auto& v:rootStates.violations)if(v.ruleId=="GJB10157.8.5")
+         check(v.identity&&v.identity->inputOrdinal==1,"surviving same-path diagnostic retains the correct root ordinal");
++    // Pass148: native BASE/BASED_CONSTVAL trivia spans and constructor location.
++    for(const auto& literal:std::vector<std::string>{
++        "8 'h x","8'h x","'h x","8'h\nx","8 /* size */ 'h /* payload */ x",
++        "8 // size\n'h // payload\nx","8'Sh\tx","8'h\r\nx"}) {
++        const auto tokens=parser::tokenize({root,core::HdlLanguage::SystemVerilog,"q="+literal+";tail"});
++        check(tokens.size()==5&&tokens[2].kind==parser::HdlTokenKind::Number,
++            "split based literal is one numeric token without consuming following syntax");
++        if(tokens.size()==5) {
++            const auto& token=tokens[2];
++            const auto newlineCount=std::count(literal.begin(),literal.end(),'\n');
++            check(token.offset==2&&token.line==1&&token.column==3&&token.endOffset==2+literal.size()&&
++                token.endLine==1+static_cast<std::size_t>(newlineCount),
++                "normalized literal retains raw starting coordinates and exclusive raw end span");
++            check(tokens[3].text==";"&&tokens[3].offset==token.endOffset&&tokens[4].text=="tail",
++                "next syntax begins at the raw span end rather than canonical text length");
++        }
++        for(bool relation:{false,true}) {
++            const auto code=stateDesign(relation?"always @* if(a<"+literal+")q=a;else q=0;":
++                                                 "assign q=a+"+literal+";");
++            const std::string clause=relation?"GJB10157.8.4":"GJB10157.8.5";
++            checkStates(lint(code+"\n"),clause,1,0,"split literal reaches X consumer");
++            {std::ofstream f(base/"split_literal.vh");f<<code<<'\n';}
++            const auto included=lint("`include \"split_literal.vh\"\n");
++            checkStates(included,clause,1,0,"included split literal reaches X consumer");
++            for(const auto& v:included.violations)if(v.ruleId==clause)
++                check(v.file==base/"split_literal.vh"&&v.identity.has_value(),
++                    "split included literal retains consumed input origin and identity");
++            checkStates(lint("`ifdef SPLIT_INACTIVE\n"+code+"\n`endif\n"),clause,0,0,
++                "inactive split literal does not reach X consumer");
++        }
++        checkDefault("module split_default(input s,output reg q);\nalways @* case(s)\ndefault:q="+
++            literal+";\nendcase endmodule\n",1,"default X accepts a split literal");
++    }
++    for(const auto& literal:std::vector<std::string>{"1 'b x0","4 /*c*/ 'h x0","8 'h ?"})
++        checkStates(lint(stateDesign("assign q=a+"+literal+";")+"\n"),"GJB10157.8.5",0,0,
++            "split literal preserves truncation and Sa exclusion");
++    checkStates(lint("`define VALUE 8 'h x\n"+stateDesign("assign q=a+`VALUE;")+"\n"),"GJB10157.8.5",1,0,
++        "object macro split literal is normalized after expansion");
++    checkStates(lint("`define JOIN(w,b,v) w b v\n`define OUT `JOIN(8,'h,x)\n"+
++        stateDesign("assign q=a+`OUT;")+"\n"),"GJB10157.8.5",1,0,
++        "nested function macro components form one based literal");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 10 \"base.sv\" 0\nq=8'h\n`line 31 \"payload.sv\" 0\nx;\n"+defaultEnd,1,
++        "default X compares final payload constructor line rather than size or base start");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 31 \"base.sv\" 0\nq=8'h\n`line 10 \"payload.sv\" 0\nx;\n"+defaultEnd,0,
++        "payload on module constructor line independently excludes split X");
++    const auto castTokens=parser::tokenize({root,core::HdlLanguage::SystemVerilog,"8'(a) 1.25 10ns 'x"});
++    std::vector<std::string> castNames;for(const auto& t:castTokens)castNames.push_back(t.text);
++    check(castNames==std::vector<std::string>{"8'","(","a",")","1.25","10ns","'x"},
++        "cast real and time literal fallback remains unchanged");
++    const auto vhdlTokens=parser::tokenize({base/"span.vhd",core::HdlLanguage::Vhdl,"a'event 'x' 16#FF#"});
++    check(std::none_of(vhdlTokens.begin(),vhdlTokens.end(),[](const auto& t){return t.endOffset!=0;}),
++        "Verilog number normalization never consumes VHDL attributes or character literals");
+     std::cout<<checks<<" checks, "<<failures<<" failures\n";
+     return failures?1:0;
+ }

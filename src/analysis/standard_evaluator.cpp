@@ -7671,7 +7671,8 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
             for (const auto& assignment : assignments.assignments) {
                 const bool eligibleUnknown=std::ranges::any_of(assignment.unknownLiteralIndices,
                     [&](std::size_t literal) {
-                        return (encodedUnknownMask(tokens[literal])&1U)!=0&&nativeLine(tokens[literal].line)!=
+                        return (encodedUnknownMask(tokens[literal])&1U)!=0&&
+                            nativeLine(tokens[literal].endLine?tokens[literal].endLine:tokens[literal].line)!=
                             nativeDefaultCases.back().moduleConstructorLine;
                     });
                 if (!eligibleUnknown) continue;

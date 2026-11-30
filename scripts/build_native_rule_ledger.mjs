@@ -1297,6 +1297,14 @@ for(const clause of xzStateConsumerClauses) {
 }
 confirmed['GJB10157.9.2.9'].limitations = confirmed['GJB10157.9.2.9'].limitations.replace('The new literal-state decoder is currently integrated into this clause, not all other X/Z checks.', 'The literal-state decoder is shared by 8.4/8.5/9.2.9 as of V1.4.265; other X/Z consumers remain unproved.');
 confirmed['GJB10157.9.2.9'].predicate += ' V1.4.265 reuses the same immutable parsed-offset literal mask cache as relation and arithmetic consumers; its separate module/CASE/constant constructor gates and per-assignment multiplicity are retained.';
+// Pass148: bounded native based-number trivia acceptance, not a full lexer reconstruction.
+const splitLiteralClauses=['GJB10157.8.4','GJB10157.8.5','GJB10157.9.2.9'];
+for(const clause of splitLiteralClauses) {
+  const row=confirmed[clause];
+  row.predicate+=' Pass148: native lexer BASE enters state 13; whitespace/ordinary comment actions skip trivia and restore the previous start state after block comments. Shared lexer combines supported sized/unsized based literal components while retaining raw start and exclusive end coordinates. A-11-3 compares the payload end/constructor line independently from syntax start; R-9-4/R-9-5 retain existing bounded literal state masks. Special comments, malformed recovery and full lexer/parser/folding equivalence remain unverified.';
+  row.evidence.push('docs/native_rule_recovery_pass148.md', ...["reverse-tools/evidence/t_linter_pass148/acquisition.json#sha256=642c2ddb546ca52b17fec183f004887c31c219dca55782001333441f185f1141", "reverse-tools/evidence/t_linter_pass148/lexical_trivia.json#sha256=95e21174b792f60d16b039e58adcb8f3273c3af4e4c07ef1d5059646cead7f6a", "reverse-tools/evidence/t_linter_pass148/native_lexer_trivia.txt#sha256=ae3fedbebd2d92d7c3ab9d72cff6cb974db4cbcec9441f3d99a37b3c82a91593", "reverse-tools/evidence/t_linter_pass148/replay_lexical_trivia.py#sha256=6a9189bf4ee0e0b623d1a02de1b631ca2112a03cf0c7cd45355e1a547616fd0b", "reverse-tools/evidence/t_linter_pass148/repro/after.json#sha256=b30bc7db91c40c4cf6402d7a4c50daac54634248688cc2dfa8434dfc250200a6", "reverse-tools/evidence/t_linter_pass148/repro/arithmetic_0.sv#sha256=af55ae942cd8b0d00d3095e3e390032097220f6f050d1049fb54329676ed6b0e", "reverse-tools/evidence/t_linter_pass148/repro/arithmetic_1.sv#sha256=b386b848bf30ba23ee696546bfafa2d3686328f49a6bc8141c3afff9e9df9b5f", "reverse-tools/evidence/t_linter_pass148/repro/arithmetic_2.sv#sha256=56a839abc45878301c993276cd726c564dfcc878180eea5241e4dcd9a209b6f0", "reverse-tools/evidence/t_linter_pass148/repro/arithmetic_3.sv#sha256=cdbad349bf084c8b3e4acd62a8123677544a17a6efbd64af592526409df364fc", "reverse-tools/evidence/t_linter_pass148/repro/arithmetic_4.sv#sha256=dba25992880ac548191edf5131e8865eb74ee4ea852939f4c0344b6dd1f942a5", "reverse-tools/evidence/t_linter_pass148/repro/before.json#sha256=9ec2351eec8cf9b554b23e8b4e6ad8b181d32a28dd5ab216149f5d08c771d2f9", "reverse-tools/evidence/t_linter_pass148/repro/default_x_0.sv#sha256=2c6d37d8f98fea497149092af3a5e377f25253a378fccc8b120d4937a694a42f", "reverse-tools/evidence/t_linter_pass148/repro/default_x_1.sv#sha256=49da5cc500292680c009ddd73054ac613645c839c4d5c673665d9e5043099952", "reverse-tools/evidence/t_linter_pass148/repro/default_x_2.sv#sha256=467c719dddd45cb2172f63636845ae895ea6b70a4f550542040a27149da3f4c7", "reverse-tools/evidence/t_linter_pass148/repro/default_x_3.sv#sha256=0d602656f5539056199b1919c05ae49b1704e054ba97b3631784d0e28fe56942", "reverse-tools/evidence/t_linter_pass148/repro/default_x_4.sv#sha256=a1af17e43a05348e50d46d38a6b7e34cb1f7d4ff3bb46a2ac8a57144bb6608c6", "reverse-tools/evidence/t_linter_pass148/split_literal_integration.patch#sha256=835f21cb00902e63f6df3cabdd9b0430e19cc27899bfe7fa11b579c217fda472"]);
+}
+
 const rules = native.rules.map(rule => {
   // Accept both the raw REA entry inventory and the previously generated
   // ledger as the stable native-entry source. This keeps checkpoint rebuilds
@@ -1776,6 +1784,11 @@ for(const row of rules) if(xzStateConsumerClauses.includes(row.clause)||row.clau
   const tests=Array.isArray(row.additionalTests)?row.additionalTests:row.additionalTests?[row.additionalTests]:[];
   row.additionalTests=[...new Set([...tests,'tests/frontend_preprocessor_tests.cpp'])];
   row.sharedLiteralStateRelease='docs/v1_4_265_release.md';
+}
+for(const row of rules) if(splitLiteralClauses.includes(row.clause)) {
+  const tests=Array.isArray(row.additionalTests)?row.additionalTests:row.additionalTests?[row.additionalTests]:[];
+  row.additionalTests=[...new Set([...tests,'tests/frontend_preprocessor_tests.cpp'])];
+  row.splitBasedLiteralRelease='docs/v1_4_266_release.md';
 }
 if (rules.length !== 209 || new Set(rules.map(rule => rule.clause)).size !== 209)
   throw new Error('Expected 209 unique GJB rules');

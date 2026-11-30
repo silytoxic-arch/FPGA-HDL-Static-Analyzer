@@ -1,0 +1,12 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "method": "Retained native lexer excerpts plus offline DFA start-state probes; no target execution",
+  "sourceCache": "tlinter-r63-pass124-default-lexer.txt",
+  "sourceCacheSha256": "a24d20e5b9ed7391016d081650a10dfa2c912e1cabafc1a9bce31419433e2f72",
+  "lexerEntry": "180138530",
+  "states": {
+    "initial": 1,
+    "basedConstant": 13
+  },
+  "boundary": "Ordinary whitespace/comments only. REJECT candidate lists are not a runtime action trace. Parser constructor reductions reuse retained pass146 evidence; malformed recovery, special comment directives and full frontend equivalence remain unproved."
+}

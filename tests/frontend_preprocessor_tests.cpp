@@ -1128,6 +1128,60 @@ int main() {
     checkStates(rootStates,"GJB10157.8.5",1,0,"same-path input roots retain independent case conversion caches");
     for(const auto& v:rootStates.violations)if(v.ruleId=="GJB10157.8.5")
         check(v.identity&&v.identity->inputOrdinal==1,"surviving same-path diagnostic retains the correct root ordinal");
+    // Pass148: native BASE/BASED_CONSTVAL trivia spans and constructor location.
+    for(const auto& literal:std::vector<std::string>{
+        "8 'h x","8'h x","'h x","8'h\nx","8 /* size */ 'h /* payload */ x",
+        "8 // size\n'h // payload\nx","8'Sh\tx","8'h\r\nx"}) {
+        const auto tokens=parser::tokenize({root,core::HdlLanguage::SystemVerilog,"q="+literal+";tail"});
+        check(tokens.size()==5&&tokens[2].kind==parser::HdlTokenKind::Number,
+            "split based literal is one numeric token without consuming following syntax");
+        if(tokens.size()==5) {
+            const auto& token=tokens[2];
+            const auto newlineCount=std::count(literal.begin(),literal.end(),'\n');
+            check(token.offset==2&&token.line==1&&token.column==3&&token.endOffset==2+literal.size()&&
+                token.endLine==1+static_cast<std::size_t>(newlineCount),
+                "normalized literal retains raw starting coordinates and exclusive raw end span");
+            check(tokens[3].text==";"&&tokens[3].offset==token.endOffset&&tokens[4].text=="tail",
+                "next syntax begins at the raw span end rather than canonical text length");
+        }
+        for(bool relation:{false,true}) {
+            const auto code=stateDesign(relation?"always @* if(a<"+literal+")q=a;else q=0;":
+                                                 "assign q=a+"+literal+";");
+            const std::string clause=relation?"GJB10157.8.4":"GJB10157.8.5";
+            checkStates(lint(code+"\n"),clause,1,0,"split literal reaches X consumer");
+            {std::ofstream f(base/"split_literal.vh");f<<code<<'\n';}
+            const auto included=lint("`include \"split_literal.vh\"\n");
+            checkStates(included,clause,1,0,"included split literal reaches X consumer");
+            for(const auto& v:included.violations)if(v.ruleId==clause)
+                check(v.file==base/"split_literal.vh"&&v.identity.has_value(),
+                    "split included literal retains consumed input origin and identity");
+            checkStates(lint("`ifdef SPLIT_INACTIVE\n"+code+"\n`endif\n"),clause,0,0,
+                "inactive split literal does not reach X consumer");
+        }
+        checkDefault("module split_default(input s,output reg q);\nalways @* case(s)\ndefault:q="+
+            literal+";\nendcase endmodule\n",1,"default X accepts a split literal");
+    }
+    for(const auto& literal:std::vector<std::string>{"1 'b x0","4 /*c*/ 'h x0","8 'h ?"})
+        checkStates(lint(stateDesign("assign q=a+"+literal+";")+"\n"),"GJB10157.8.5",0,0,
+            "split literal preserves truncation and Sa exclusion");
+    checkStates(lint("`define VALUE 8 'h x\n"+stateDesign("assign q=a+`VALUE;")+"\n"),"GJB10157.8.5",1,0,
+        "object macro split literal is normalized after expansion");
+    checkStates(lint("`define JOIN(w,b,v) w b v\n`define OUT `JOIN(8,'h,x)\n"+
+        stateDesign("assign q=a+`OUT;")+"\n"),"GJB10157.8.5",1,0,
+        "nested function macro components form one based literal");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 10 \"base.sv\" 0\nq=8'h\n`line 31 \"payload.sv\" 0\nx;\n"+defaultEnd,1,
+        "default X compares final payload constructor line rather than size or base start");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 31 \"base.sv\" 0\nq=8'h\n`line 10 \"payload.sv\" 0\nx;\n"+defaultEnd,0,
+        "payload on module constructor line independently excludes split X");
+    const auto castTokens=parser::tokenize({root,core::HdlLanguage::SystemVerilog,"8'(a) 1.25 10ns 'x"});
+    std::vector<std::string> castNames;for(const auto& t:castTokens)castNames.push_back(t.text);
+    check(castNames==std::vector<std::string>{"8'","(","a",")","1.25","10ns","'x"},
+        "cast real and time literal fallback remains unchanged");
+    const auto vhdlTokens=parser::tokenize({base/"span.vhd",core::HdlLanguage::Vhdl,"a'event 'x' 16#FF#"});
+    check(std::none_of(vhdlTokens.begin(),vhdlTokens.end(),[](const auto& t){return t.endOffset!=0;}),
+        "Verilog number normalization never consumes VHDL attributes or character literals");
     std::cout<<checks<<" checks, "<<failures<<" failures\n";
     return failures?1:0;
 }

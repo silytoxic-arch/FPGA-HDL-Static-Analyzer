@@ -1,0 +1,178 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "boundary": "Offline DFA acceptance-state probes only, no target lexer execution or semantic actions",
+  "rows": [
+    {
+      "startState": 1,
+      "input": " ",
+      "accepts": [
+        {
+          "length": 1,
+          "state": 17,
+          "actions": [
+            188,
+            191,
+            192,
+            193
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 1,
+      "input": "\n",
+      "accepts": [
+        {
+          "length": 1,
+          "state": 18,
+          "actions": [
+            188,
+            193
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 1,
+      "input": "x",
+      "accepts": [
+        {
+          "length": 1,
+          "state": 59,
+          "actions": [
+            122,
+            123,
+            191,
+            192,
+            193,
+            16441
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 1,
+      "input": "aF",
+      "accepts": [
+        {
+          "length": 2,
+          "state": 139,
+          "actions": [
+            122,
+            123,
+            16441
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 1,
+      "input": "/*",
+      "accepts": [
+        {
+          "length": 2,
+          "state": 125,
+          "actions": [
+            184
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 1,
+      "input": "//",
+      "accepts": [
+        {
+          "length": 3,
+          "state": 250,
+          "actions": [
+            190
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 13,
+      "input": " ",
+      "accepts": [
+        {
+          "length": 1,
+          "state": 84,
+          "actions": [
+            188,
+            192,
+            193
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 13,
+      "input": "\n",
+      "accepts": [
+        {
+          "length": 1,
+          "state": 18,
+          "actions": [
+            188,
+            193
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 13,
+      "input": "x",
+      "accepts": [
+        {
+          "length": 1,
+          "state": 86,
+          "actions": [
+            105,
+            192,
+            193
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 13,
+      "input": "aF",
+      "accepts": [
+        {
+          "length": 2,
+          "state": 222,
+          "actions": [
+            105
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 13,
+      "input": "/*",
+      "accepts": [
+        {
+          "length": 2,
+          "state": 221,
+          "actions": [
+            184
+          ]
+        }
+      ]
+    },
+    {
+      "startState": 13,
+      "input": "//",
+      "accepts": [
+        {
+          "length": 3,
+          "state": 250,
+          "actions": [
+            190
+          ]
+        }
+      ]
+    }
+  ]
+}
