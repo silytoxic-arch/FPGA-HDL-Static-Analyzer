@@ -1,0 +1,6 @@
+{
+  "currentVersion": "1.4.263",
+  "currentA113Count": 1,
+  "expectedFromBoundedNativeGate": 0,
+  "boundary": "Module action34 constructs after module ID, CASE action566 after closing parenthesis; same constructor-line2 excludes. Static expectation only, no target execution."
+}

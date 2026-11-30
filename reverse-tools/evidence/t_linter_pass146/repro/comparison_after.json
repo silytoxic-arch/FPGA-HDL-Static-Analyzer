@@ -1,0 +1,6 @@
+{
+  "currentVersion": "1.4.264",
+  "currentA113Count": 0,
+  "expectedFromBoundedNativeGate": 0,
+  "boundary": "Static native constructor-equality expectation only; no target execution."
+}

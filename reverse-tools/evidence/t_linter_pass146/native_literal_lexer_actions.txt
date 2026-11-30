@@ -1,0 +1,145 @@
+Target: T-Linter.dll; SHA256: 60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0
+Retained static excerpt; original SHA256: a24d20e5b9ed7391016d081650a10dfa2c912e1cabafc1a9bce31419433e2f72
+No target execution.
+
+===== original lines 4687..4826 =====
+  case 0x66:
+    _DAT_18133c220 = _DAT_18133c210;
+    iRam000000018133c224 = _DAT_18133c214;
+    iRam000000018133c228 = (int)DAT_18133c218;
+    iRam000000018133c22c = DAT_18133c218._4_4_;
+    _DAT_18133c210 = (int)DAT_18133c218;
+    _DAT_18133c214 = DAT_18133c218._4_4_;
+    bVar32 = *DAT_18133c248;
+    iVar22 = (int)DAT_18133c218;
+    pbVar26 = DAT_18133c248;
+    while (bVar32 != 0) {
+      if (*pbVar26 == 10) {
+        iVar22 = iVar22 + 1;
+        iVar8 = 1;
+        DAT_18133c218._0_4_ = iVar22;
+      }
+      else {
+        iVar8 = iVar8 + 1;
+      }
+      pbVar26 = pbVar26 + 1;
+      bVar32 = *pbVar26;
+    }
+    uVar18 = CONCAT44(DAT_18133c218._4_4_,iVar7);
+    uVar5 = CONCAT44(iVar8,(int)DAT_18133c218);
+    DAT_18133c218._4_4_ = iVar8;
+    *(undefined8 *)param_2 = uVar18;
+    *(undefined8 *)(param_2 + 2) = uVar5;
+    local_e48 = operator_new(0x20);
+    if (local_e48 != (void *)0x0) {
+      puVar14 = (undefined1 *)FUN_18004a000(local_e48,DAT_18133c248);
+    }
+    *local_e40 = puVar14;
+    uVar12 = 0x104;
+    break;
+  case 0x67:
+    _DAT_18133c220 = _DAT_18133c210;
+    iRam000000018133c224 = _DAT_18133c214;
+    iRam000000018133c228 = (int)DAT_18133c218;
+    iRam000000018133c22c = DAT_18133c218._4_4_;
+    _DAT_18133c210 = (int)DAT_18133c218;
+    _DAT_18133c214 = DAT_18133c218._4_4_;
+    bVar32 = *DAT_18133c248;
+    iVar22 = (int)DAT_18133c218;
+    pbVar26 = DAT_18133c248;
+    while (bVar32 != 0) {
+      if (*pbVar26 == 10) {
+        iVar22 = iVar22 + 1;
+        iVar8 = 1;
+        DAT_18133c218._0_4_ = iVar22;
+      }
+      else {
+        iVar8 = iVar8 + 1;
+      }
+      pbVar26 = pbVar26 + 1;
+      bVar32 = *pbVar26;
+    }
+    uVar18 = CONCAT44(DAT_18133c218._4_4_,iVar7);
+    uVar5 = CONCAT44(iVar8,(int)DAT_18133c218);
+    DAT_18133c218._4_4_ = iVar8;
+    *(undefined8 *)param_2 = uVar18;
+    *(undefined8 *)(param_2 + 2) = uVar5;
+    local_e48 = operator_new(0x20);
+    if (local_e48 != (void *)0x0) {
+      puVar14 = (undefined1 *)FUN_18004a000(local_e48,DAT_18133c248);
+    }
+    *local_e40 = puVar14;
+    uVar12 = 0x10c;
+    break;
+  case 0x68:
+    _DAT_18133c220 = _DAT_18133c210;
+    iRam000000018133c224 = _DAT_18133c214;
+    iRam000000018133c228 = (int)DAT_18133c218;
+    iRam000000018133c22c = DAT_18133c218._4_4_;
+    _DAT_18133c210 = (int)DAT_18133c218;
+    _DAT_18133c214 = DAT_18133c218._4_4_;
+    bVar32 = *DAT_18133c248;
+    iVar22 = (int)DAT_18133c218;
+    pbVar26 = DAT_18133c248;
+    while (bVar32 != 0) {
+      if (*pbVar26 == 10) {
+        iVar22 = iVar22 + 1;
+        iVar8 = 1;
+        DAT_18133c218._0_4_ = iVar22;
+      }
+      else {
+        iVar8 = iVar8 + 1;
+      }
+      pbVar26 = pbVar26 + 1;
+      bVar32 = *pbVar26;
+    }
+    uVar18 = CONCAT44(DAT_18133c218._4_4_,iVar7);
+    uVar5 = CONCAT44(iVar8,(int)DAT_18133c218);
+    DAT_18133c218._4_4_ = iVar8;
+    *(undefined8 *)param_2 = uVar18;
+    *(undefined8 *)(param_2 + 2) = uVar5;
+    DAT_18133c2ac = 0xd;
+    local_e48 = operator_new(0x20);
+    if (local_e48 != (void *)0x0) {
+      puVar14 = (undefined1 *)FUN_18004a000(local_e48,DAT_18133c248);
+    }
+    *local_e40 = puVar14;
+    uVar12 = 0x10a;
+    break;
+  case 0x69:
+    _DAT_18133c220 = _DAT_18133c210;
+    iRam000000018133c224 = _DAT_18133c214;
+    iRam000000018133c228 = (int)DAT_18133c218;
+    iRam000000018133c22c = DAT_18133c218._4_4_;
+    _DAT_18133c210 = (int)DAT_18133c218;
+    _DAT_18133c214 = DAT_18133c218._4_4_;
+    bVar32 = *DAT_18133c248;
+    iVar22 = (int)DAT_18133c218;
+    pbVar26 = DAT_18133c248;
+    while (bVar32 != 0) {
+      if (*pbVar26 == 10) {
+        iVar22 = iVar22 + 1;
+        iVar8 = 1;
+        DAT_18133c218._0_4_ = iVar22;
+      }
+      else {
+        iVar8 = iVar8 + 1;
+      }
+      pbVar26 = pbVar26 + 1;
+      bVar32 = *pbVar26;
+    }
+    uVar18 = CONCAT44(DAT_18133c218._4_4_,iVar7);
+    uVar5 = CONCAT44(iVar8,(int)DAT_18133c218);
+    DAT_18133c218._4_4_ = iVar8;
+    *(undefined8 *)param_2 = uVar18;
+    *(undefined8 *)(param_2 + 2) = uVar5;
+    DAT_18133c2ac = 1;
+    local_e48 = operator_new(0x20);
+    if (local_e48 != (void *)0x0) {
+      puVar14 = (undefined1 *)FUN_18004a000(local_e48,DAT_18133c248);
+    }
+    *local_e40 = puVar14;
+    uVar12 = 0x10b;
+    break;
+  case 0x6a:
+    _DAT_18133c220 = _DAT_18133c210;

@@ -1,4 +1,5 @@
 #include "analysis/default_assignment_unknown.h"
+#include "analysis/native_verilog_literal_states.h"
 
 #include <iostream>
 #include <string>
@@ -54,5 +55,20 @@ int main() {
     check({"qq", "=", "'z", ";"}, 0, "Z is not X");
     check({"qq", "=", "'x"}, 0, "missing semicolon", true);
     check({"qq", "+", "rr", "=", "'x", ";"}, 0, "invalid LHS", true);
+
+    const auto states=[&](std::string_view literal,char mode,std::optional<unsigned> expected) {
+        const auto actual=analysis::detail::nativeVerilogLiteralStates(literal,mode);
+        if(actual!=expected){++failures;std::cerr<<"FAIL native literal states "<<literal<<" case mode "<<int(mode)<<'\n';}
+    };
+    states("'x",0,1);states("'X",0,1);states("'z",0,2);
+    states("'x",'x',0);states("'z",'x',0);states("'z",'z',0);states("'x",'z',1);
+    states("1'bx0",0,0);states("2'bx0",0,1);states("1'b0x",0,1);
+    states("4'hx0",0,0);states("5'hx0",0,1);states("4'sHx0",0,0);
+    states("3'ox0",0,0);states("4'ox0",0,1);states("'hx0",0,1);
+    states("8'hxz",0,3);states("4'hxz",0,2);states("5'hxz",0,3);
+    states("8'hxz",'x',0);states("8'hxz",'z',1);states("8'h?",0,0);
+    states("8'dx",0,1);states("8'dz",0,2);states("8'd?",0,0);
+    states("0'bx",0,0);states("1_0'bx",0,1);states("8'dx1",0,std::nullopt);
+    states("2'b2",0,std::nullopt);states("2147483648'bx",0,std::nullopt);
     return failures ? 1 : 0;
 }

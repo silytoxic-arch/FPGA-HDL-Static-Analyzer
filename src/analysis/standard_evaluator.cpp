@@ -13,6 +13,7 @@
 #include "analysis/verilog_constant_expression.h"
 #include "analysis/verilog_condition_expression.h"
 #include "analysis/native_verilog_integer.h"
+#include "analysis/native_verilog_literal_states.h"
 #include "analysis/verilog_function_checks.h"
 #include "analysis/unknown_arithmetic.h"
 #include "analysis/verilog_unknown_relation.h"
@@ -7496,6 +7497,19 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
     };
     std::vector<bool> condition(tokens.size(), false);
     const VerilogConstantExpressions constants(tokens);
+    std::vector<char> constantCaseModes(tokens.size(),0);
+    if(!vhdl) {
+        std::vector<char> modes;
+        for(std::size_t at=0;at<tokens.size();++at) {
+            const auto& candidate=tokens[at];
+            const bool keyword=candidate.kind==parser::HdlTokenKind::Identifier &&
+                candidate.offset<source.content().size()&&source.content()[candidate.offset]!='\\';
+            if(keyword&&(candidate.text=="case"||candidate.text=="casex"||candidate.text=="casez"))
+                modes.push_back(candidate.text=="casex"?'x':candidate.text=="casez"?'z':0);
+            constantCaseModes[at]=modes.empty()?0:modes.back();
+            if(keyword&&candidate.text=="endcase"&&!modes.empty())modes.pop_back();
+        }
+    }
     if (!vhdl) {
         // Native 8.5: MODULE -> recursive ALWAYS/ASSIGN roots -> six binary
         // arithmetic types -> recursively inspect constant X/Z descendants.
@@ -7573,9 +7587,10 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
         std::size_t start;
         std::size_t end;
         bool eligible;
+        std::size_t moduleConstructorLine;
     };
     std::vector<NativeDefaultCase> nativeDefaultCases;
-    std::vector<std::size_t> nativeModuleLines;
+    std::vector<std::optional<std::size_t>> nativeModuleLines;
     for (std::size_t i = 0; i < tokens.size(); ++i) {
         const auto& token = tokens[i];
         if (token.kind != parser::HdlTokenKind::Identifier ||
@@ -7584,7 +7599,11 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
         if (!vhdl && word == "endmodule") {
             if (!nativeModuleLines.empty()) nativeModuleLines.pop_back();
         } else if (!vhdl && word == "module") {
-            nativeModuleLines.push_back(nativeLine(token.line));
+            auto name=i+1;
+            if(name<tokens.size()&&(tokens[name].text=="automatic"||tokens[name].text=="static"))++name;
+            nativeModuleLines.push_back(name<tokens.size()&&
+                tokens[name].kind==parser::HdlTokenKind::Identifier
+                ? std::optional<std::size_t>{nativeLine(tokens[name].line)} : std::nullopt);
         }
         while (!nativeDefaultCases.empty() && nativeDefaultCases.back().end <= i)
             nativeDefaultCases.pop_back();
@@ -7609,9 +7628,10 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
                 if (caseEnd != tokens.size()) {
                     nativeDefaultCases.push_back(NativeDefaultCase{
                         i, caseEnd,
-                        !nativeModuleLines.empty() &&
-                        nativeLine(token.line) != nativeModuleLines.back() &&
-                        nativeCaseSelectorIsIdentifier(tokens, i)});
+                        !nativeModuleLines.empty() && nativeModuleLines.back() &&
+                        nativeLine(tokens[end].line) != *nativeModuleLines.back() &&
+                        nativeCaseSelectorIsIdentifier(tokens, i),
+                        nativeModuleLines.empty()?0:nativeModuleLines.back().value_or(0)});
                 }
             }
             bool unknown = false;
@@ -7637,12 +7657,21 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
             const auto assignments = detail::defaultAssignmentUnknowns(tokens, start, end,
                 [](const auto& value) { return verilogUnknown(value, true); });
             for (const auto& assignment : assignments.assignments) {
-                if (assignment.unknownLiteralIndices.empty()) continue;
+                const bool eligibleUnknown=std::ranges::any_of(assignment.unknownLiteralIndices,
+                    [&](std::size_t literal) {
+                        const auto states=detail::nativeVerilogLiteralStates(
+                            tokens[literal].text,constantCaseModes[literal]);
+                        return states&&(*states&1U)!=0&&nativeLine(tokens[literal].line)!=
+                            nativeDefaultCases.back().moduleConstructorLine;
+                    });
+                if (!eligibleUnknown) continue;
                 const bool identifierRoot = assignment.lhsBegin < assignment.assignmentOperator &&
                     tokens[assignment.lhsBegin].kind == parser::HdlTokenKind::Identifier;
+                auto rootNameEnd=assignment.lhsBegin;
+                while(rootNameEnd<assignment.assignmentOperator&&tokens[rootNameEnd].text!="[")++rootNameEnd;
                 const bool internalTarget = identifierRoot && std::ranges::any_of(
                     std::ranges::subrange(tokens.begin() + assignment.lhsBegin,
-                                          tokens.begin() + assignment.assignmentOperator),
+                                          tokens.begin() + rootNameEnd),
                     [](const auto& lhsToken) {
                         return lhsToken.kind == parser::HdlTokenKind::Identifier &&
                                lhsToken.text.find('$') != std::string::npos;

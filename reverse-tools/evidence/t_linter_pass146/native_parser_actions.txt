@@ -1,0 +1,184 @@
+Target: T-Linter.dll; SHA256: 60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0
+Retained static excerpt; original SHA256: 0ba7773e5a02abc7aaa247998d159320226c8042b23bbf886113991ae19af382
+No target execution.
+
+===== original lines 1230..1264 =====
+      ppppppplVar24 = ppppppplRam000000018137d440;
+      break;
+    case 0x22:
+      cRam000000018137d47e = '\0';
+      pvStack_2130 = operator_new(0x2c8);
+      ppppppplVar29 = (longlong *******)0x0;
+      if (pvStack_2130 != (void *)0x0) {
+        local_2280 = (short *)0x0;
+        local_2288 = (undefined8 *)0x0;
+        ppppppplVar29 = (longlong *******)FUN_1808d8dc0(pvStack_2130,2,0,0);
+      }
+      local_2248 = ppppppplVar29;
+      FUN_180132830(*(longlong *)(DAT_18137d4e0 + -8) + 8,&local_2248);
+      FUN_180132830(&DAT_18137d4d8,&local_2248);
+      ppppppplVar33 = local_2248;
+      DAT_18137d460 = local_2248;
+      DAT_18137d588 = DAT_18137d580;
+      FUN_1801a4f70(_DAT_18137d598,lRam000000018137d5a0,&DAT_18137d598);
+      lRam000000018137d5a0 = _DAT_18137d598;
+      iRam000000018137d490 = 0;
+      ppppppplVar29 = ppppppplVar33 + 9;
+      if (ppppppplVar29 != (longlong *******)*ppppppplVar20) {
+        FUN_180040550(ppppppplVar29,*ppppppplVar20,0);
+      }
+      FUN_18094fcd0(ppppppplVar33,ppppppplVar20[-3]);
+      ppppppplVar24 = ppppppplRam000000018137d440;
+      break;
+    case 0x23:
+      lVar39 = (lRam000000018137d5a0 - _DAT_18137d598) / 0x30;
+      if (lVar39 != 0) {
+        puVar28 = (undefined8 *)((longlong)((int)lVar39 + -1) * 0x30 + _DAT_18137d598);
+        if (0xf < (ulonglong)puVar28[3]) {
+          puVar28 = (undefined8 *)*puVar28;
+        }
+        FUN_18094e390("Missing details for module port `%s\'.",puVar28);
+
+===== original lines 5265..5304 =====
+    case 0x236:
+      pvStack_1b98 = operator_new(0x2c8);
+      ppppppplVar29 = (longlong *******)0x0;
+      if (pvStack_1b98 != (void *)0x0) {
+        local_2280 = (short *)0x0;
+        local_2288 = (undefined8 *)0x0;
+        ppppppplVar29 = (longlong *******)FUN_1808d8dc0(pvStack_1b98,0x57,ppppppplVar20[-1]);
+      }
+      local_2248 = ppppppplVar29;
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      FUN_180132830(*plVar25 + 8,&local_2248);
+      FUN_180132830(&DAT_18137d4d8,&local_2248);
+      FUN_18094fcd0(local_2248,ppppppplVar20[-4]);
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      piVar46 = local_2268;
+      *(int *)(*plVar25 + 0x200) = local_2268[-4];
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x208) = piVar46[-3];
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x204) = piVar46[-2];
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x20c) = piVar46[-1];
+      goto code_r0x00018095bb05;
+    case 0x237:
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      piVar46 = local_2268;
+      *(int *)(*plVar25 + 0x200) = local_2268[-0x1c];
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x208) = piVar46[-0x1b];
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x204) = piVar46[2];
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x20c) = piVar46[3];
+      func_0x00018095cc20(&DAT_18137d508);
+      goto code_r0x0001809591b3;
+    case 0x239:
+      puVar36 = &DAT_18137de8c;
+      goto code_r0x00018095972e;
+    case 0x23a:
+      puVar36 = &DAT_18137df6c;
+
+===== original lines 5320..5345 =====
+    case 0x23c:
+      acStack_2258[0] = '\0';
+      goto code_r0x0001809597a2;
+    case 0x23d:
+      acStack_2258[0] = 'x';
+      goto code_r0x0001809597a2;
+    case 0x23e:
+      acStack_2258[0] = 'z';
+code_r0x0001809597a2:
+      FUN_1808cd010(&DAT_18137d508,acStack_2258);
+      ppppppplVar24 = ppppppplRam000000018137d440;
+      break;
+    case 0x23f:
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      lVar39 = FUN_1809fa570(*plVar25 + 0x20,&DAT_18137df6c);
+      ppppppplVar24 = ppppppplRam000000018137d440;
+      if (lVar39 == 0) {
+        plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+        puVar36 = &DAT_18137df6c;
+code_r0x000180959801:
+        puVar28 = (undefined8 *)FUN_1801a6740(*plVar25 + 0x20,puVar36);
+        uVar11 = FUN_1808e3a40(1,0,0x20);
+        *puVar28 = uVar11;
+        ppppppplVar24 = ppppppplRam000000018137d440;
+      }
+      break;
+
+===== original lines 5400..5430 =====
+            uVar11 = 0x5a;
+            if (*pcVar35 == 'z') goto code_r0x0001809599e9;
+          }
+          uVar11 = 0x58;
+        }
+        else {
+          uVar11 = 0x59;
+        }
+code_r0x0001809599e9:
+        local_2280 = (short *)0x0;
+        local_2288 = (undefined8 *)0x0;
+        ppppppplVar29 = (longlong *******)FUN_1808d8dc0(pvVar30,uVar11,0);
+      }
+      goto code_r0x0001809574c9;
+    case 0x24a:
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      piVar46 = local_2268;
+      *(int *)(*plVar25 + 0x200) = *local_2268;
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x208) = piVar46[1];
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x204) = piVar46[2];
+      plVar25 = (longlong *)FUN_180a23380(&DAT_18137d4d8);
+      *(int *)(*plVar25 + 0x20c) = piVar46[3];
+      pvStack_1b70 = operator_new(0x2c8);
+      ppppppplVar29 = (longlong *******)0x0;
+      if (pvStack_1b70 != (void *)0x0) {
+        local_2280 = (short *)0x0;
+        local_2288 = (undefined8 *)0x0;
+        ppppppplVar29 = (longlong *******)FUN_1808d8dc0(pvStack_1b70,0x54,0);
+      }
+
+===== original lines 5492..5509 =====
+      break;
+    case 0x253:
+      pvStack_1b60 = operator_new(0x2c8);
+      if (pvStack_1b60 == (void *)0x0) {
+        ppppppplStack_2250 = (longlong *******)0x0;
+      }
+      else {
+        local_2280 = (short *)0x0;
+        local_2288 = (undefined8 *)0x0;
+        ppppppplStack_2250 = (longlong *******)FUN_1808d8dc0(pvStack_1b60,0x5b,0);
+      }
+      *(int *)(ppppppplStack_2250 + 0x40) = *local_2268;
+      *(int *)(ppppppplStack_2250 + 0x41) = local_2268[1];
+      *(int *)((longlong)ppppppplStack_2250 + 0x204) = local_2268[2];
+      *(int *)((longlong)ppppppplStack_2250 + 0x20c) = local_2268[3];
+      piVar46 = local_2268;
+code_r0x000180955ba6:
+      puVar28 = (undefined8 *)FUN_180a23380(&DAT_18137d4d8);
+
+===== original lines 5968..5986 =====
+    case 0x285:
+      lVar39 = FUN_18095d310(&DAT_18137d508);
+      if (lVar39 == 0) {
+        uVar37 = 0;
+      }
+      else {
+        puVar26 = (undefined1 *)FUN_180950060(&DAT_18137d508);
+        uVar37 = *puVar26;
+      }
+      ppppppplStack_2250 = apppppplStack_1868;
+      uVar11 = FUN_1800d77b0(apppppplStack_1868,*ppppppplVar20);
+      ppppppplVar31 = (longlong *******)FUN_1800d1350(uVar11,uVar37,DAT_18137d47c == '\0');
+      *(int *)(ppppppplVar31 + 0x40) = *local_2268;
+      *(int *)(ppppppplVar31 + 0x41) = local_2268[1];
+      *(int *)((longlong)ppppppplVar31 + 0x204) = local_2268[2];
+      *(int *)((longlong)ppppppplVar31 + 0x20c) = local_2268[3];
+      piVar46 = local_2268;
+      goto code_r0x0001809523d3;
+    case 0x286:

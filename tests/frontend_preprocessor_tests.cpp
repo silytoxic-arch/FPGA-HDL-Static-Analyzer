@@ -937,6 +937,103 @@ int main() {
     incompleteHierarchy.emplace_back(base/"missing_hierarchy.sv",core::HdlLanguage::SystemVerilog,"`include \"missing_hierarchy.vh\"\n");
     check(count(analysis::Analyzer(hierarchyOptions).analyzeSources(incompleteHierarchy),"GJB10157.5.3.4")==0,
         "non-top inference does not use incomplete expanded project context");
+
+    const auto defaultOwner=[](int nameLine=10,int keywordLine=10) {
+        return "`line "+std::to_string(keywordLine)+" \"module_keyword.sv\" 0\nmodule\n`line "+
+            std::to_string(nameLine)+" \"module_name.sv\" 0\ndefault_owner(input s,idx,idx$,output reg [63:0] q);\n";
+    };
+    const auto defaultCase=[](int closeLine=21,int keywordLine=20,std::string kind="case") {
+        return "`line "+std::to_string(keywordLine)+" \"case_keyword.sv\" 0\nalways @* "+kind+
+            "(\n`line "+std::to_string(closeLine)+" \"case_close.sv\" 0\ns)\n";
+    };
+    const std::string defaultBranch="`line 30 \"default_branch.sv\" 0\ndefault:begin\n";
+    const std::string defaultEnd="end\nendcase\nendmodule\n";
+    const auto defaultValue=[](std::string value,int line=31) {
+        return "`line "+std::to_string(line)+" \"x_value.sv\" 0\nq="+value+";\n";
+    };
+    const auto checkDefault=[&](const std::string& source,int expected,const char* label) {
+        const auto tested=lint(source);
+        if(count(tested,"GJB10157.9.2.9")!=expected)
+            std::cerr<<"A-11-3 expected "<<expected<<" actual "<<count(tested,"GJB10157.9.2.9")<<" label "<<label<<'\n';
+        check(count(tested,"GJB10157.9.2.9")==expected,label);
+        for(const auto& v:tested.violations)if(v.ruleId=="GJB10157.9.2.9")
+            check(v.identity.has_value(),"default-X event retains parsed identity before origin conversion");
+        return tested;
+    };
+    checkDefault("module\nm(input s,output reg q);always @* case(s) default:q=1'bx;endcase endmodule\n",0,
+        "split module keyword and name uses module constructor callback line");
+    checkDefault(defaultOwner()+defaultCase(10,20)+defaultBranch+defaultValue("1'bx")+defaultEnd,0,
+        "CASE close/module constructor equality excludes a case whose keyword has another line");
+    checkDefault(defaultOwner()+defaultCase(21,10)+defaultBranch+defaultValue("1'bx")+defaultEnd,1,
+        "CASE keyword/module equality does not exclude a differently constructed case");
+    checkDefault(defaultOwner(11,10)+defaultCase(11)+defaultBranch+defaultValue("1'bx")+defaultEnd,0,
+        "module name line is distinct from its keyword for native CASE equality");
+    checkDefault(defaultOwner(11,10)+defaultCase(10)+defaultBranch+defaultValue("1'bx")+defaultEnd,1,
+        "CASE close sharing only module keyword line remains eligible");
+    for(const auto& value:std::vector<std::string>{"'x","1'bx","8'hxF","8'dx"}) {
+        checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue(value,10)+defaultEnd,0,
+            "X constant/module constructor equality independently excludes a literal");
+        checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue(value)+defaultEnd,1,
+            "X constant on another native constructor line remains admitted");
+    }
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 10 \"x_value.sv\" 0\nq='x\n`line 31 \"semicolon.sv\" 0\n;\n"+defaultEnd,0,
+        "unbased X constructor does not borrow the later semicolon line");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 31 \"x_value.sv\" 0\nq=8'hxF\n`line 10 \"semicolon.sv\" 0\n;\n"+defaultEnd,1,
+        "based X constructor does not borrow the later semicolon line");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 10 \"x_value.sv\" 0\nq=('x|\n`line 31 \"second_x.sv\" 0\n'x);\n"+defaultEnd,1,
+        "one eligible X constant is sufficient when another is module-line excluded");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 10 \"x_value.sv\" 0\nq=('x|'x);\n"+defaultEnd,0,
+        "all module-line X constants leave the assignment excluded");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue("'x",10)+defaultValue("'x",31)+defaultEnd,1,
+        "separate assignments apply constant exclusion independently");
+    auto twoDefaults=checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue("'x",31)+defaultValue("'x",32)+defaultEnd,2,
+        "two eligible assignments retain multiplicity at the same default branch origin");
+    for(const auto& v:twoDefaults.violations)if(v.ruleId=="GJB10157.9.2.9")
+        check(v.file==std::filesystem::path("default_branch.sv")&&v.line==30,
+            "default branch constructor origin is retained rather than individual X location");
+    for(int line:{10,31}) {
+        const std::string assignment="`line "+std::to_string(line)+" \"lhs_x.sv\" 0\nq['x]=0;\n";
+        checkDefault(defaultOwner()+defaultCase()+defaultBranch+assignment+defaultEnd,line==10?0:1,
+            "LHS X constants use the same constructor-line exclusion as RHS constants");
+    }
+    for(const auto& pair:std::vector<std::pair<std::string,int>>{
+        {"1'bx0",0},{"2'bx0",1},{"4'hx0",0},{"5'hx0",1},{"3'ox0",0},{"4'ox0",1},
+        {"'hx0",1},{"4'hxz",0},{"5'hxz",1},{"8'h?",0},{"1'bz",0}})
+        checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue(pair.first)+defaultEnd,pair.second,
+            "default-X consumer inspects retained encoded bits rather than text alone");
+    for(const auto& kind:std::vector<std::string>{"case","casex","casez"})
+        checkDefault(defaultOwner()+defaultCase(21,20,kind)+defaultBranch+defaultValue("'x")+defaultEnd,
+            kind=="casex"?0:1,"case conversion mode preserves X versus Sa constructor states");
+    const std::string innerPlain="case(s) default:q='x;endcase\n";
+    const std::string innerWild="casex(s) default:q='x;endcase\n";
+    checkDefault(defaultOwner()+defaultCase(21,20,"casex")+defaultBranch+innerPlain+defaultEnd,2,
+        "nested plain case X is visible to both inner and outer default assignment walks");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+innerWild+defaultEnd,0,
+        "nested casex conversion applies at the literal rather than the outer consumer");
+    {std::ofstream f(base/"default_x_value.vh");f<<"q=1'bx;\n";}
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+"`include \"default_x_value.vh\"\n"+defaultEnd,1,
+        "included X on a different source-line integer is admitted");
+    {std::ofstream f(base/"default_x_value.vh");f<<"\n\n\n\n\n\n\n\n\nq=1'bx;\n";}
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+"`include \"default_x_value.vh\"\n"+defaultEnd,0,
+        "included X sharing module constructor line is excluded across files");
+    const auto macroX=checkDefault("`define VALUE 'x\nmodule macro_x(input s,output reg q);\nalways @* case(s)\ndefault:q=`VALUE;\nendcase endmodule\n",1,
+        "macro constant uses invocation origin for constructor-line exclusion");
+    for(const auto& v:macroX.violations)if(v.ruleId=="GJB10157.9.2.9")
+        check(v.file==root&&v.line==4,"macro X reports on its owning default branch");
+
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 31 \"index.sv\" 0\nq[idx$]=1'bx;\n"+defaultEnd,1,
+        "dollar name inside an index does not become the assignment root string");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 31 \"index.sv\" 0\nq$[idx]=1'bx;\n"+defaultEnd,0,
+        "dollar name in the actual identifier root remains excluded");
+    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+        "`line 31 \"index.sv\" 0\n{q[idx$]}=1'bx;\n"+defaultEnd,1,
+        "concat root does not inherit a descendant dollar-named index");
     std::cout<<checks<<" checks, "<<failures<<" failures\n";
     return failures?1:0;
 }

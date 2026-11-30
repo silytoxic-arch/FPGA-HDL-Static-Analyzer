@@ -1,8 +1,10 @@
-# FPGA HDL Static Analyzer — V1.4.263
+# FPGA HDL Static Analyzer — V1.4.264
 
 [![Windows Build](https://github.com/silytoxic-arch/FPGA-HDL-Static-Analyzer/actions/workflows/windows-build.yml/badge.svg)](https://github.com/silytoxic-arch/FPGA-HDL-Static-Analyzer/actions/workflows/windows-build.yml)
 
 公开源码仓库使用 GitHub Actions 在 Windows Server 2022、Visual Studio 2022 和 Qt 6.8.3 环境中自动编译、运行全部测试并生成 Windows x64 ZIP。可在仓库的 **Actions → Windows Build** 页面手动触发，构建完成后从 `FPGA-HDL-Static-Analyzer-Windows-x64` 工件下载。
+
+V1.4.264 修正 A-11-3 的模块/CASE/常量构造行，接入保留位状态与嵌套 case 模式，并修复 `$` 索引导致的漏检。1204 项专项通过，详见 [本轮记录](docs/v1_4_264_release.md)。
 
 V1.4.263 修正 A-3-2 的原生构造行排除，并接入展开层次，新增跨行、宏、头文件及 ANSI 继承声明验证。1133 项专项通过，详见 [本轮记录](docs/v1_4_263_release.md)。
 

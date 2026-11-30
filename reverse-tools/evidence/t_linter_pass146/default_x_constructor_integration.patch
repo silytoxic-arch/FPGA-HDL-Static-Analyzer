@@ -1,0 +1,300 @@
+diff --git a/src/analysis/standard_evaluator.cpp b/src/analysis/standard_evaluator.cpp
+index 385f4c2..8746124 100644
+--- a/src/analysis/standard_evaluator.cpp
++++ b/src/analysis/standard_evaluator.cpp
+@@ -13,6 +13,7 @@
+ #include "analysis/verilog_constant_expression.h"
+ #include "analysis/verilog_condition_expression.h"
+ #include "analysis/native_verilog_integer.h"
++#include "analysis/native_verilog_literal_states.h"
+ #include "analysis/verilog_function_checks.h"
+ #include "analysis/unknown_arithmetic.h"
+ #include "analysis/verilog_unknown_relation.h"
+@@ -7496,6 +7497,19 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+     };
+     std::vector<bool> condition(tokens.size(), false);
+     const VerilogConstantExpressions constants(tokens);
++    std::vector<char> constantCaseModes(tokens.size(),0);
++    if(!vhdl) {
++        std::vector<char> modes;
++        for(std::size_t at=0;at<tokens.size();++at) {
++            const auto& candidate=tokens[at];
++            const bool keyword=candidate.kind==parser::HdlTokenKind::Identifier &&
++                candidate.offset<source.content().size()&&source.content()[candidate.offset]!='\\';
++            if(keyword&&(candidate.text=="case"||candidate.text=="casex"||candidate.text=="casez"))
++                modes.push_back(candidate.text=="casex"?'x':candidate.text=="casez"?'z':0);
++            constantCaseModes[at]=modes.empty()?0:modes.back();
++            if(keyword&&candidate.text=="endcase"&&!modes.empty())modes.pop_back();
++        }
++    }
+     if (!vhdl) {
+         // Native 8.5: MODULE -> recursive ALWAYS/ASSIGN roots -> six binary
+         // arithmetic types -> recursively inspect constant X/Z descendants.
+@@ -7573,9 +7587,10 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+         std::size_t start;
+         std::size_t end;
+         bool eligible;
++        std::size_t moduleConstructorLine;
+     };
+     std::vector<NativeDefaultCase> nativeDefaultCases;
+-    std::vector<std::size_t> nativeModuleLines;
++    std::vector<std::optional<std::size_t>> nativeModuleLines;
+     for (std::size_t i = 0; i < tokens.size(); ++i) {
+         const auto& token = tokens[i];
+         if (token.kind != parser::HdlTokenKind::Identifier ||
+@@ -7584,7 +7599,11 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+         if (!vhdl && word == "endmodule") {
+             if (!nativeModuleLines.empty()) nativeModuleLines.pop_back();
+         } else if (!vhdl && word == "module") {
+-            nativeModuleLines.push_back(nativeLine(token.line));
++            auto name=i+1;
++            if(name<tokens.size()&&(tokens[name].text=="automatic"||tokens[name].text=="static"))++name;
++            nativeModuleLines.push_back(name<tokens.size()&&
++                tokens[name].kind==parser::HdlTokenKind::Identifier
++                ? std::optional<std::size_t>{nativeLine(tokens[name].line)} : std::nullopt);
+         }
+         while (!nativeDefaultCases.empty() && nativeDefaultCases.back().end <= i)
+             nativeDefaultCases.pop_back();
+@@ -7609,9 +7628,10 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+                 if (caseEnd != tokens.size()) {
+                     nativeDefaultCases.push_back(NativeDefaultCase{
+                         i, caseEnd,
+-                        !nativeModuleLines.empty() &&
+-                        nativeLine(token.line) != nativeModuleLines.back() &&
+-                        nativeCaseSelectorIsIdentifier(tokens, i)});
++                        !nativeModuleLines.empty() && nativeModuleLines.back() &&
++                        nativeLine(tokens[end].line) != *nativeModuleLines.back() &&
++                        nativeCaseSelectorIsIdentifier(tokens, i),
++                        nativeModuleLines.empty()?0:nativeModuleLines.back().value_or(0)});
+                 }
+             }
+             bool unknown = false;
+@@ -7637,12 +7657,21 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+             const auto assignments = detail::defaultAssignmentUnknowns(tokens, start, end,
+                 [](const auto& value) { return verilogUnknown(value, true); });
+             for (const auto& assignment : assignments.assignments) {
+-                if (assignment.unknownLiteralIndices.empty()) continue;
++                const bool eligibleUnknown=std::ranges::any_of(assignment.unknownLiteralIndices,
++                    [&](std::size_t literal) {
++                        const auto states=detail::nativeVerilogLiteralStates(
++                            tokens[literal].text,constantCaseModes[literal]);
++                        return states&&(*states&1U)!=0&&nativeLine(tokens[literal].line)!=
++                            nativeDefaultCases.back().moduleConstructorLine;
++                    });
++                if (!eligibleUnknown) continue;
+                 const bool identifierRoot = assignment.lhsBegin < assignment.assignmentOperator &&
+                     tokens[assignment.lhsBegin].kind == parser::HdlTokenKind::Identifier;
++                auto rootNameEnd=assignment.lhsBegin;
++                while(rootNameEnd<assignment.assignmentOperator&&tokens[rootNameEnd].text!="[")++rootNameEnd;
+                 const bool internalTarget = identifierRoot && std::ranges::any_of(
+                     std::ranges::subrange(tokens.begin() + assignment.lhsBegin,
+-                                          tokens.begin() + assignment.assignmentOperator),
++                                          tokens.begin() + rootNameEnd),
+                     [](const auto& lhsToken) {
+                         return lhsToken.kind == parser::HdlTokenKind::Identifier &&
+                                lhsToken.text.find('$') != std::string::npos;
+diff --git a/tests/default_assignment_unknown_tests.cpp b/tests/default_assignment_unknown_tests.cpp
+index 4f155f7..50975e8 100644
+--- a/tests/default_assignment_unknown_tests.cpp
++++ b/tests/default_assignment_unknown_tests.cpp
+@@ -1,4 +1,5 @@
+ #include "analysis/default_assignment_unknown.h"
++#include "analysis/native_verilog_literal_states.h"
+ 
+ #include <iostream>
+ #include <string>
+@@ -54,5 +55,20 @@ int main() {
+     check({"qq", "=", "'z", ";"}, 0, "Z is not X");
+     check({"qq", "=", "'x"}, 0, "missing semicolon", true);
+     check({"qq", "+", "rr", "=", "'x", ";"}, 0, "invalid LHS", true);
++
++    const auto states=[&](std::string_view literal,char mode,std::optional<unsigned> expected) {
++        const auto actual=analysis::detail::nativeVerilogLiteralStates(literal,mode);
++        if(actual!=expected){++failures;std::cerr<<"FAIL native literal states "<<literal<<" case mode "<<int(mode)<<'\n';}
++    };
++    states("'x",0,1);states("'X",0,1);states("'z",0,2);
++    states("'x",'x',0);states("'z",'x',0);states("'z",'z',0);states("'x",'z',1);
++    states("1'bx0",0,0);states("2'bx0",0,1);states("1'b0x",0,1);
++    states("4'hx0",0,0);states("5'hx0",0,1);states("4'sHx0",0,0);
++    states("3'ox0",0,0);states("4'ox0",0,1);states("'hx0",0,1);
++    states("8'hxz",0,3);states("4'hxz",0,2);states("5'hxz",0,3);
++    states("8'hxz",'x',0);states("8'hxz",'z',1);states("8'h?",0,0);
++    states("8'dx",0,1);states("8'dz",0,2);states("8'd?",0,0);
++    states("0'bx",0,0);states("1_0'bx",0,1);states("8'dx1",0,std::nullopt);
++    states("2'b2",0,std::nullopt);states("2147483648'bx",0,std::nullopt);
+     return failures ? 1 : 0;
+ }
+diff --git a/tests/frontend_preprocessor_tests.cpp b/tests/frontend_preprocessor_tests.cpp
+index bae8348..5e94e34 100644
+--- a/tests/frontend_preprocessor_tests.cpp
++++ b/tests/frontend_preprocessor_tests.cpp
+@@ -937,6 +937,103 @@ int main() {
+     incompleteHierarchy.emplace_back(base/"missing_hierarchy.sv",core::HdlLanguage::SystemVerilog,"`include \"missing_hierarchy.vh\"\n");
+     check(count(analysis::Analyzer(hierarchyOptions).analyzeSources(incompleteHierarchy),"GJB10157.5.3.4")==0,
+         "non-top inference does not use incomplete expanded project context");
++
++    const auto defaultOwner=[](int nameLine=10,int keywordLine=10) {
++        return "`line "+std::to_string(keywordLine)+" \"module_keyword.sv\" 0\nmodule\n`line "+
++            std::to_string(nameLine)+" \"module_name.sv\" 0\ndefault_owner(input s,idx,idx$,output reg [63:0] q);\n";
++    };
++    const auto defaultCase=[](int closeLine=21,int keywordLine=20,std::string kind="case") {
++        return "`line "+std::to_string(keywordLine)+" \"case_keyword.sv\" 0\nalways @* "+kind+
++            "(\n`line "+std::to_string(closeLine)+" \"case_close.sv\" 0\ns)\n";
++    };
++    const std::string defaultBranch="`line 30 \"default_branch.sv\" 0\ndefault:begin\n";
++    const std::string defaultEnd="end\nendcase\nendmodule\n";
++    const auto defaultValue=[](std::string value,int line=31) {
++        return "`line "+std::to_string(line)+" \"x_value.sv\" 0\nq="+value+";\n";
++    };
++    const auto checkDefault=[&](const std::string& source,int expected,const char* label) {
++        const auto tested=lint(source);
++        if(count(tested,"GJB10157.9.2.9")!=expected)
++            std::cerr<<"A-11-3 expected "<<expected<<" actual "<<count(tested,"GJB10157.9.2.9")<<" label "<<label<<'\n';
++        check(count(tested,"GJB10157.9.2.9")==expected,label);
++        for(const auto& v:tested.violations)if(v.ruleId=="GJB10157.9.2.9")
++            check(v.identity.has_value(),"default-X event retains parsed identity before origin conversion");
++        return tested;
++    };
++    checkDefault("module\nm(input s,output reg q);always @* case(s) default:q=1'bx;endcase endmodule\n",0,
++        "split module keyword and name uses module constructor callback line");
++    checkDefault(defaultOwner()+defaultCase(10,20)+defaultBranch+defaultValue("1'bx")+defaultEnd,0,
++        "CASE close/module constructor equality excludes a case whose keyword has another line");
++    checkDefault(defaultOwner()+defaultCase(21,10)+defaultBranch+defaultValue("1'bx")+defaultEnd,1,
++        "CASE keyword/module equality does not exclude a differently constructed case");
++    checkDefault(defaultOwner(11,10)+defaultCase(11)+defaultBranch+defaultValue("1'bx")+defaultEnd,0,
++        "module name line is distinct from its keyword for native CASE equality");
++    checkDefault(defaultOwner(11,10)+defaultCase(10)+defaultBranch+defaultValue("1'bx")+defaultEnd,1,
++        "CASE close sharing only module keyword line remains eligible");
++    for(const auto& value:std::vector<std::string>{"'x","1'bx","8'hxF","8'dx"}) {
++        checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue(value,10)+defaultEnd,0,
++            "X constant/module constructor equality independently excludes a literal");
++        checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue(value)+defaultEnd,1,
++            "X constant on another native constructor line remains admitted");
++    }
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 10 \"x_value.sv\" 0\nq='x\n`line 31 \"semicolon.sv\" 0\n;\n"+defaultEnd,0,
++        "unbased X constructor does not borrow the later semicolon line");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 31 \"x_value.sv\" 0\nq=8'hxF\n`line 10 \"semicolon.sv\" 0\n;\n"+defaultEnd,1,
++        "based X constructor does not borrow the later semicolon line");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 10 \"x_value.sv\" 0\nq=('x|\n`line 31 \"second_x.sv\" 0\n'x);\n"+defaultEnd,1,
++        "one eligible X constant is sufficient when another is module-line excluded");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 10 \"x_value.sv\" 0\nq=('x|'x);\n"+defaultEnd,0,
++        "all module-line X constants leave the assignment excluded");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue("'x",10)+defaultValue("'x",31)+defaultEnd,1,
++        "separate assignments apply constant exclusion independently");
++    auto twoDefaults=checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue("'x",31)+defaultValue("'x",32)+defaultEnd,2,
++        "two eligible assignments retain multiplicity at the same default branch origin");
++    for(const auto& v:twoDefaults.violations)if(v.ruleId=="GJB10157.9.2.9")
++        check(v.file==std::filesystem::path("default_branch.sv")&&v.line==30,
++            "default branch constructor origin is retained rather than individual X location");
++    for(int line:{10,31}) {
++        const std::string assignment="`line "+std::to_string(line)+" \"lhs_x.sv\" 0\nq['x]=0;\n";
++        checkDefault(defaultOwner()+defaultCase()+defaultBranch+assignment+defaultEnd,line==10?0:1,
++            "LHS X constants use the same constructor-line exclusion as RHS constants");
++    }
++    for(const auto& pair:std::vector<std::pair<std::string,int>>{
++        {"1'bx0",0},{"2'bx0",1},{"4'hx0",0},{"5'hx0",1},{"3'ox0",0},{"4'ox0",1},
++        {"'hx0",1},{"4'hxz",0},{"5'hxz",1},{"8'h?",0},{"1'bz",0}})
++        checkDefault(defaultOwner()+defaultCase()+defaultBranch+defaultValue(pair.first)+defaultEnd,pair.second,
++            "default-X consumer inspects retained encoded bits rather than text alone");
++    for(const auto& kind:std::vector<std::string>{"case","casex","casez"})
++        checkDefault(defaultOwner()+defaultCase(21,20,kind)+defaultBranch+defaultValue("'x")+defaultEnd,
++            kind=="casex"?0:1,"case conversion mode preserves X versus Sa constructor states");
++    const std::string innerPlain="case(s) default:q='x;endcase\n";
++    const std::string innerWild="casex(s) default:q='x;endcase\n";
++    checkDefault(defaultOwner()+defaultCase(21,20,"casex")+defaultBranch+innerPlain+defaultEnd,2,
++        "nested plain case X is visible to both inner and outer default assignment walks");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+innerWild+defaultEnd,0,
++        "nested casex conversion applies at the literal rather than the outer consumer");
++    {std::ofstream f(base/"default_x_value.vh");f<<"q=1'bx;\n";}
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+"`include \"default_x_value.vh\"\n"+defaultEnd,1,
++        "included X on a different source-line integer is admitted");
++    {std::ofstream f(base/"default_x_value.vh");f<<"\n\n\n\n\n\n\n\n\nq=1'bx;\n";}
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+"`include \"default_x_value.vh\"\n"+defaultEnd,0,
++        "included X sharing module constructor line is excluded across files");
++    const auto macroX=checkDefault("`define VALUE 'x\nmodule macro_x(input s,output reg q);\nalways @* case(s)\ndefault:q=`VALUE;\nendcase endmodule\n",1,
++        "macro constant uses invocation origin for constructor-line exclusion");
++    for(const auto& v:macroX.violations)if(v.ruleId=="GJB10157.9.2.9")
++        check(v.file==root&&v.line==4,"macro X reports on its owning default branch");
++
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 31 \"index.sv\" 0\nq[idx$]=1'bx;\n"+defaultEnd,1,
++        "dollar name inside an index does not become the assignment root string");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 31 \"index.sv\" 0\nq$[idx]=1'bx;\n"+defaultEnd,0,
++        "dollar name in the actual identifier root remains excluded");
++    checkDefault(defaultOwner()+defaultCase()+defaultBranch+
++        "`line 31 \"index.sv\" 0\n{q[idx$]}=1'bx;\n"+defaultEnd,1,
++        "concat root does not inherit a descendant dollar-named index");
+     std::cout<<checks<<" checks, "<<failures<<" failures\n";
+     return failures?1:0;
+ }
+diff --git a/src/analysis/native_verilog_literal_states.h b/src/analysis/native_verilog_literal_states.h
+new file mode 100644
+index 0000000..72a2924
+--- /dev/null
++++ b/src/analysis/native_verilog_literal_states.h
+@@ -0,0 +1,60 @@
++#pragma once
++#include <charconv>
++#include <cstdint>
++#include <limits>
++#include <optional>
++#include <string>
++#include <string_view>
++
++namespace fpga::analysis::detail {
++// Recovered literal constructor states, before unproved expression folding.
++// 1 => encoded X(2), 2 => encoded Z(3). Sa(4), including '?' and casex X/Z,
++// is deliberately distinct. Unsupported/malformed forms remain unknown.
++inline std::optional<unsigned> nativeVerilogLiteralStates(std::string_view input,char caseMode=0) {
++    std::string text;
++    for(char c:input)if(c!='_')text+=c>='A'&&c<='Z'?static_cast<char>(c-'A'+'a'):c;
++    const auto quote=text.find('\'');
++    if(quote==std::string::npos)return 0;
++    std::optional<std::uint64_t> width;
++    if(quote!=0) {
++        std::uint64_t parsed{};
++        const auto [end,error]=std::from_chars(text.data(),text.data()+quote,parsed);
++        if(error!=std::errc{}||end!=text.data()+quote||parsed>std::numeric_limits<std::int32_t>::max())
++            return std::nullopt;
++        width=parsed;
++    }
++    auto payload=quote+1;
++    const auto state=[&](char c)->unsigned {
++        if(c=='x')return caseMode=='x'?0U:1U;
++        if(c=='z')return caseMode=='x'||caseMode=='z'?0U:2U;
++        return 0;
++    };
++    if(!width&&payload+1==text.size()&&
++       (text[payload]=='x'||text[payload]=='z'||text[payload]=='0'||text[payload]=='1'))
++        return state(text[payload]);
++    if(payload<text.size()&&text[payload]=='s')++payload;
++    if(payload>=text.size())return std::nullopt;
++    const char base=text[payload++];
++    if(payload==text.size())return std::nullopt;
++    unsigned step{};
++    if(base=='b')step=1;else if(base=='o')step=3;else if(base=='h')step=4;
++    else if(base=='d') {
++        if(payload+1==text.size()&&(text[payload]=='x'||text[payload]=='z'||text[payload]=='?'))
++            return width&&*width==0?0U:state(text[payload]);
++        for(auto at=payload;at<text.size();++at)if(text[at]<'0'||text[at]>'9')return std::nullopt;
++        return 0;
++    } else return std::nullopt;
++    unsigned result=0;
++    std::uint64_t lowBit=0;
++    for(auto at=text.size();at>payload;) {
++        const char digit=text[--at];
++        if(digit!='x'&&digit!='z'&&digit!='?') {
++            const int value=digit>='0'&&digit<='9'?digit-'0':digit>='a'&&digit<='f'?digit-'a'+10:-1;
++            if(value<0||value>=(1<<step))return std::nullopt;
++        }
++        if(!width||lowBit<*width)result|=state(digit);
++        lowBit+=step;
++    }
++    return result;
++}
++}

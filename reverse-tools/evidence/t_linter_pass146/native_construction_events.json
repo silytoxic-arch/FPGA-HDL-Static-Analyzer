@@ -1,0 +1,750 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "boundary": "Offline predefined-token native LALR-table replay; no vendor execution, lexer execution, semantic actions or runtime oracle",
+  "fixtures": [
+    {
+      "name": "unbased",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_ALWAYS",
+        "'@'",
+        "'*'",
+        "TOK_CASE",
+        "'('",
+        "TOK_ID",
+        "')'",
+        "TOK_DEFAULT",
+        "':'",
+        "TOK_ID",
+        "'='",
+        "TOK_UNBASED_UNSIZED_CONSTVAL",
+        "';'",
+        "TOK_ENDCASE",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 34,
+          "hex": "0x22",
+          "lhs": "$@6",
+          "rhs": [],
+          "lastReadTokenIndex": 1,
+          "lastReadToken": "TOK_ID"
+        },
+        {
+          "rule": 572,
+          "hex": "0x23c",
+          "lhs": "case_type",
+          "rhs": [
+            "TOK_CASE"
+          ],
+          "lastReadTokenIndex": 6,
+          "lastReadToken": "TOK_CASE"
+        },
+        {
+          "rule": 566,
+          "hex": "0x236",
+          "lhs": "$@69",
+          "rhs": [],
+          "lastReadTokenIndex": 9,
+          "lastReadToken": "')'"
+        },
+        {
+          "rule": 585,
+          "hex": "0x249",
+          "lhs": "$@71",
+          "rhs": [],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "TOK_DEFAULT"
+        },
+        {
+          "rule": 595,
+          "hex": "0x253",
+          "lhs": "case_expr_list",
+          "rhs": [
+            "TOK_DEFAULT"
+          ],
+          "lastReadTokenIndex": 11,
+          "lastReadToken": "':'"
+        },
+        {
+          "rule": 698,
+          "hex": "0x2ba",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_UNBASED_UNSIZED_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 14,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 14,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        }
+      ]
+    },
+    {
+      "name": "decimal_control",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_ALWAYS",
+        "'@'",
+        "'*'",
+        "TOK_CASE",
+        "'('",
+        "TOK_ID",
+        "')'",
+        "TOK_DEFAULT",
+        "':'",
+        "TOK_ID",
+        "'='",
+        "TOK_CONSTVAL",
+        "';'",
+        "TOK_ENDCASE",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 34,
+          "hex": "0x22",
+          "lhs": "$@6",
+          "rhs": [],
+          "lastReadTokenIndex": 1,
+          "lastReadToken": "TOK_ID"
+        },
+        {
+          "rule": 572,
+          "hex": "0x23c",
+          "lhs": "case_type",
+          "rhs": [
+            "TOK_CASE"
+          ],
+          "lastReadTokenIndex": 6,
+          "lastReadToken": "TOK_CASE"
+        },
+        {
+          "rule": 566,
+          "hex": "0x236",
+          "lhs": "$@69",
+          "rhs": [],
+          "lastReadTokenIndex": 9,
+          "lastReadToken": "')'"
+        },
+        {
+          "rule": 585,
+          "hex": "0x249",
+          "lhs": "$@71",
+          "rhs": [],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "TOK_DEFAULT"
+        },
+        {
+          "rule": 595,
+          "hex": "0x253",
+          "lhs": "case_expr_list",
+          "rhs": [
+            "TOK_DEFAULT"
+          ],
+          "lastReadTokenIndex": 11,
+          "lastReadToken": "':'"
+        },
+        {
+          "rule": 697,
+          "hex": "0x2b9",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 15,
+          "lastReadToken": "';'"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 15,
+          "lastReadToken": "';'"
+        }
+      ]
+    },
+    {
+      "name": "unsized_based",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_ALWAYS",
+        "'@'",
+        "'*'",
+        "TOK_CASE",
+        "'('",
+        "TOK_ID",
+        "')'",
+        "TOK_DEFAULT",
+        "':'",
+        "TOK_ID",
+        "'='",
+        "TOK_BASE",
+        "TOK_BASED_CONSTVAL",
+        "';'",
+        "TOK_ENDCASE",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 34,
+          "hex": "0x22",
+          "lhs": "$@6",
+          "rhs": [],
+          "lastReadTokenIndex": 1,
+          "lastReadToken": "TOK_ID"
+        },
+        {
+          "rule": 572,
+          "hex": "0x23c",
+          "lhs": "case_type",
+          "rhs": [
+            "TOK_CASE"
+          ],
+          "lastReadTokenIndex": 6,
+          "lastReadToken": "TOK_CASE"
+        },
+        {
+          "rule": 566,
+          "hex": "0x236",
+          "lhs": "$@69",
+          "rhs": [],
+          "lastReadTokenIndex": 9,
+          "lastReadToken": "')'"
+        },
+        {
+          "rule": 585,
+          "hex": "0x249",
+          "lhs": "$@71",
+          "rhs": [],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "TOK_DEFAULT"
+        },
+        {
+          "rule": 595,
+          "hex": "0x253",
+          "lhs": "case_expr_list",
+          "rhs": [
+            "TOK_DEFAULT"
+          ],
+          "lastReadTokenIndex": 11,
+          "lastReadToken": "':'"
+        },
+        {
+          "rule": 699,
+          "hex": "0x2bb",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_BASE",
+            "TOK_BASED_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 15,
+          "lastReadToken": "TOK_BASED_CONSTVAL"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 15,
+          "lastReadToken": "TOK_BASED_CONSTVAL"
+        }
+      ]
+    },
+    {
+      "name": "based",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_ALWAYS",
+        "'@'",
+        "'*'",
+        "TOK_CASE",
+        "'('",
+        "TOK_ID",
+        "')'",
+        "TOK_DEFAULT",
+        "':'",
+        "TOK_ID",
+        "'='",
+        "TOK_CONSTVAL",
+        "TOK_BASE",
+        "TOK_BASED_CONSTVAL",
+        "';'",
+        "TOK_ENDCASE",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 34,
+          "hex": "0x22",
+          "lhs": "$@6",
+          "rhs": [],
+          "lastReadTokenIndex": 1,
+          "lastReadToken": "TOK_ID"
+        },
+        {
+          "rule": 572,
+          "hex": "0x23c",
+          "lhs": "case_type",
+          "rhs": [
+            "TOK_CASE"
+          ],
+          "lastReadTokenIndex": 6,
+          "lastReadToken": "TOK_CASE"
+        },
+        {
+          "rule": 566,
+          "hex": "0x236",
+          "lhs": "$@69",
+          "rhs": [],
+          "lastReadTokenIndex": 9,
+          "lastReadToken": "')'"
+        },
+        {
+          "rule": 585,
+          "hex": "0x249",
+          "lhs": "$@71",
+          "rhs": [],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "TOK_DEFAULT"
+        },
+        {
+          "rule": 595,
+          "hex": "0x253",
+          "lhs": "case_expr_list",
+          "rhs": [
+            "TOK_DEFAULT"
+          ],
+          "lastReadTokenIndex": 11,
+          "lastReadToken": "':'"
+        },
+        {
+          "rule": 700,
+          "hex": "0x2bc",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_CONSTVAL",
+            "TOK_BASE",
+            "TOK_BASED_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 16,
+          "lastReadToken": "TOK_BASED_CONSTVAL"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 16,
+          "lastReadToken": "TOK_BASED_CONSTVAL"
+        }
+      ]
+    },
+    {
+      "name": "grouped",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_ALWAYS",
+        "'@'",
+        "'*'",
+        "TOK_CASE",
+        "'('",
+        "TOK_ID",
+        "')'",
+        "TOK_DEFAULT",
+        "':'",
+        "TOK_ID",
+        "'='",
+        "'('",
+        "TOK_UNBASED_UNSIZED_CONSTVAL",
+        "')'",
+        "';'",
+        "TOK_ENDCASE",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 34,
+          "hex": "0x22",
+          "lhs": "$@6",
+          "rhs": [],
+          "lastReadTokenIndex": 1,
+          "lastReadToken": "TOK_ID"
+        },
+        {
+          "rule": 572,
+          "hex": "0x23c",
+          "lhs": "case_type",
+          "rhs": [
+            "TOK_CASE"
+          ],
+          "lastReadTokenIndex": 6,
+          "lastReadToken": "TOK_CASE"
+        },
+        {
+          "rule": 566,
+          "hex": "0x236",
+          "lhs": "$@69",
+          "rhs": [],
+          "lastReadTokenIndex": 9,
+          "lastReadToken": "')'"
+        },
+        {
+          "rule": 585,
+          "hex": "0x249",
+          "lhs": "$@71",
+          "rhs": [],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "TOK_DEFAULT"
+        },
+        {
+          "rule": 595,
+          "hex": "0x253",
+          "lhs": "case_expr_list",
+          "rhs": [
+            "TOK_DEFAULT"
+          ],
+          "lastReadTokenIndex": 11,
+          "lastReadToken": "':'"
+        },
+        {
+          "rule": 698,
+          "hex": "0x2ba",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_UNBASED_UNSIZED_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 15,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 15,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        }
+      ]
+    },
+    {
+      "name": "two_literals",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_ALWAYS",
+        "'@'",
+        "'*'",
+        "TOK_CASE",
+        "'('",
+        "TOK_ID",
+        "')'",
+        "TOK_DEFAULT",
+        "':'",
+        "TOK_ID",
+        "'='",
+        "'('",
+        "TOK_UNBASED_UNSIZED_CONSTVAL",
+        "'+'",
+        "TOK_UNBASED_UNSIZED_CONSTVAL",
+        "')'",
+        "';'",
+        "TOK_ENDCASE",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 34,
+          "hex": "0x22",
+          "lhs": "$@6",
+          "rhs": [],
+          "lastReadTokenIndex": 1,
+          "lastReadToken": "TOK_ID"
+        },
+        {
+          "rule": 572,
+          "hex": "0x23c",
+          "lhs": "case_type",
+          "rhs": [
+            "TOK_CASE"
+          ],
+          "lastReadTokenIndex": 6,
+          "lastReadToken": "TOK_CASE"
+        },
+        {
+          "rule": 566,
+          "hex": "0x236",
+          "lhs": "$@69",
+          "rhs": [],
+          "lastReadTokenIndex": 9,
+          "lastReadToken": "')'"
+        },
+        {
+          "rule": 585,
+          "hex": "0x249",
+          "lhs": "$@71",
+          "rhs": [],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "TOK_DEFAULT"
+        },
+        {
+          "rule": 595,
+          "hex": "0x253",
+          "lhs": "case_expr_list",
+          "rhs": [
+            "TOK_DEFAULT"
+          ],
+          "lastReadTokenIndex": 11,
+          "lastReadToken": "':'"
+        },
+        {
+          "rule": 698,
+          "hex": "0x2ba",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_UNBASED_UNSIZED_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 15,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 15,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        },
+        {
+          "rule": 698,
+          "hex": "0x2ba",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_UNBASED_UNSIZED_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 17,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 17,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        }
+      ]
+    },
+    {
+      "name": "lhs_and_rhs",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_ALWAYS",
+        "'@'",
+        "'*'",
+        "TOK_CASE",
+        "'('",
+        "TOK_ID",
+        "')'",
+        "TOK_DEFAULT",
+        "':'",
+        "TOK_ID",
+        "'['",
+        "TOK_UNBASED_UNSIZED_CONSTVAL",
+        "']'",
+        "'='",
+        "TOK_UNBASED_UNSIZED_CONSTVAL",
+        "';'",
+        "TOK_ENDCASE",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 34,
+          "hex": "0x22",
+          "lhs": "$@6",
+          "rhs": [],
+          "lastReadTokenIndex": 1,
+          "lastReadToken": "TOK_ID"
+        },
+        {
+          "rule": 572,
+          "hex": "0x23c",
+          "lhs": "case_type",
+          "rhs": [
+            "TOK_CASE"
+          ],
+          "lastReadTokenIndex": 6,
+          "lastReadToken": "TOK_CASE"
+        },
+        {
+          "rule": 566,
+          "hex": "0x236",
+          "lhs": "$@69",
+          "rhs": [],
+          "lastReadTokenIndex": 9,
+          "lastReadToken": "')'"
+        },
+        {
+          "rule": 585,
+          "hex": "0x249",
+          "lhs": "$@71",
+          "rhs": [],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "TOK_DEFAULT"
+        },
+        {
+          "rule": 595,
+          "hex": "0x253",
+          "lhs": "case_expr_list",
+          "rhs": [
+            "TOK_DEFAULT"
+          ],
+          "lastReadTokenIndex": 11,
+          "lastReadToken": "':'"
+        },
+        {
+          "rule": 698,
+          "hex": "0x2ba",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_UNBASED_UNSIZED_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 14,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 14,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        },
+        {
+          "rule": 698,
+          "hex": "0x2ba",
+          "lhs": "integral_number",
+          "rhs": [
+            "TOK_UNBASED_UNSIZED_CONSTVAL"
+          ],
+          "lastReadTokenIndex": 17,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        },
+        {
+          "rule": 645,
+          "hex": "0x285",
+          "lhs": "basic_expr",
+          "rhs": [
+            "integral_number"
+          ],
+          "lastReadTokenIndex": 17,
+          "lastReadToken": "TOK_UNBASED_UNSIZED_CONSTVAL"
+        }
+      ]
+    }
+  ],
+  "defaultLexerAccepts": [
+    {
+      "input": "8",
+      "accepts": [
+        {
+          "length": 1,
+          "state": 31,
+          "actions": [
+            102,
+            191,
+            192,
+            193
+          ]
+        }
+      ]
+    },
+    {
+      "input": "'x",
+      "accepts": [
+        {
+          "length": 2,
+          "state": 108,
+          "actions": [
+            103
+          ]
+        }
+      ]
+    },
+    {
+      "input": "'h",
+      "accepts": [
+        {
+          "length": 2,
+          "state": 109,
+          "actions": [
+            104
+          ]
+        }
+      ]
+    }
+  ],
+  "tokenBindings": [
+    {
+      "external": "0x104",
+      "symbol": "TOK_CONSTVAL"
+    },
+    {
+      "external": "0x10a",
+      "symbol": "TOK_BASE"
+    },
+    {
+      "external": "0x10b",
+      "symbol": "TOK_BASED_CONSTVAL"
+    },
+    {
+      "external": "0x10c",
+      "symbol": "TOK_UNBASED_UNSIZED_CONSTVAL"
+    }
+  ]
+}
