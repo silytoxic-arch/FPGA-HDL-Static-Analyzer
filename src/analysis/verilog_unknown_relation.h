@@ -21,7 +21,7 @@ struct UnknownRelationOccurrence {
 
 // Source-level expression tree adapter for GJB10157.8.4. Native slot 1 admits
 // AST_LT/LE/GE/GT (0x34,0x35,0x3a,0x3b). Slot 0 recursively gathers constants
-// under each admitted relation and reports encoded X (0x03) and Z (0x02)
+// under each admitted relation and reports encoded X (0x02) and Z (0x03)
 // classes independently. This parser preserves that subtree ownership rather
 // than borrowing an unknown literal from the surrounding statement.
 class UnknownRelationParser {

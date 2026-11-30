@@ -1,0 +1,22 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "boundary": "Static PE bytes linked to retained consumer branches; no target execution",
+  "messages": [
+    {
+      "consumer": "0x180573c80",
+      "constantStateByte": 3,
+      "messageVa": "0x180ef3878",
+      "rawHex": "bdfbd6b9d4dab9d8cfb5b1edb4efcabdd6d0cab9d3c3b0fcbaac277a27b5c4d6b5",
+      "encoding": "GB18030",
+      "message": "禁止在关系表达式中使用包含'z'的值"
+    },
+    {
+      "consumer": "0x180573c80",
+      "constantStateByte": 2,
+      "messageVa": "0x180ef38a0",
+      "rawHex": "bdfbd6b9d4dab9d8cfb5b1edb4efcabdd6d0cab9d3c3b0fcbaac277827b5c4d6b5",
+      "encoding": "GB18030",
+      "message": "禁止在关系表达式中使用包含'x'的值"
+    }
+  ]
+}

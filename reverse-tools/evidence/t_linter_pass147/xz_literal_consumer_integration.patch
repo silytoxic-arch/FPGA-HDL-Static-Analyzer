@@ -1,0 +1,170 @@
+diff --git a/src/analysis/standard_evaluator.cpp b/src/analysis/standard_evaluator.cpp
+index 8746124..b30b4ae 100644
+--- a/src/analysis/standard_evaluator.cpp
++++ b/src/analysis/standard_evaluator.cpp
+@@ -7510,6 +7510,18 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+             if(keyword&&candidate.text=="endcase"&&!modes.empty())modes.pop_back();
+         }
+     }
++    // Decoder results are keyed by immutable parsed offsets, never mapped
++    // display locations: distinct macro literals may share one report column.
++    std::map<std::size_t,unsigned> encodedLiteralMasks;
++    if(!vhdl)for(std::size_t at=0;at<tokens.size();++at) {
++        if(tokens[at].kind!=parser::HdlTokenKind::Number)continue;
++        const auto states=detail::nativeVerilogLiteralStates(tokens[at].text,constantCaseModes[at]);
++        if(states&&*states)encodedLiteralMasks.emplace(tokens[at].offset,*states);
++    }
++    const auto encodedUnknownMask=[&](const parser::HdlToken& token) {
++        const auto found=encodedLiteralMasks.find(token.offset);
++        return found==encodedLiteralMasks.end()?0U:found->second;
++    };
+     if (!vhdl) {
+         // Native 8.5: MODULE -> recursive ALWAYS/ASSIGN roots -> six binary
+         // arithmetic types -> recursively inspect constant X/Z descendants.
+@@ -7534,7 +7546,7 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+             if (body >= tokens.size()) continue;
+             const auto end = statementEnd(tokens, body);
+             for (const auto& occurrence : detail::unknownArithmeticOccurrences(
+-                     tokens, i + 1, end, verilogUnknownMask))
++                     tokens, i + 1, end, encodedUnknownMask))
+                 emit(result, "GJB10157.8.5", source,
+                      tokens[occurrence.operatorIndex].line,
+                      tokens[occurrence.operatorIndex].column,
+@@ -7574,7 +7586,7 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+             return parentheses != 0 || brackets != 0 || braces != 0 || earlierAssignment;
+         };
+         for (const auto& occurrence : detail::unknownRelationOccurrences(
+-                 tokens, 0, tokens.size(), verilogUnknownMask, relationFilter)) {
++                 tokens, 0, tokens.size(), encodedUnknownMask, relationFilter)) {
+             emit(result, "GJB10157.8.4", source,
+                  tokens[occurrence.operatorIndex].line,
+                  tokens[occurrence.operatorIndex].column,
+@@ -7659,9 +7671,7 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
+             for (const auto& assignment : assignments.assignments) {
+                 const bool eligibleUnknown=std::ranges::any_of(assignment.unknownLiteralIndices,
+                     [&](std::size_t literal) {
+-                        const auto states=detail::nativeVerilogLiteralStates(
+-                            tokens[literal].text,constantCaseModes[literal]);
+-                        return states&&(*states&1U)!=0&&nativeLine(tokens[literal].line)!=
++                        return (encodedUnknownMask(tokens[literal])&1U)!=0&&nativeLine(tokens[literal].line)!=
+                             nativeDefaultCases.back().moduleConstructorLine;
+                     });
+                 if (!eligibleUnknown) continue;
+diff --git a/src/analysis/verilog_unknown_relation.h b/src/analysis/verilog_unknown_relation.h
+index 452bf36..ba9c11b 100644
+--- a/src/analysis/verilog_unknown_relation.h
++++ b/src/analysis/verilog_unknown_relation.h
+@@ -21,7 +21,7 @@ struct UnknownRelationOccurrence {
+ 
+ // Source-level expression tree adapter for GJB10157.8.4. Native slot 1 admits
+ // AST_LT/LE/GE/GT (0x34,0x35,0x3a,0x3b). Slot 0 recursively gathers constants
+-// under each admitted relation and reports encoded X (0x03) and Z (0x02)
++// under each admitted relation and reports encoded X (0x02) and Z (0x03)
+ // classes independently. This parser preserves that subtree ownership rather
+ // than borrowing an unknown literal from the surrounding statement.
+ class UnknownRelationParser {
+diff --git a/tests/frontend_preprocessor_tests.cpp b/tests/frontend_preprocessor_tests.cpp
+index 5e94e34..11bc8b6 100644
+--- a/tests/frontend_preprocessor_tests.cpp
++++ b/tests/frontend_preprocessor_tests.cpp
+@@ -1034,6 +1034,100 @@ int main() {
+     checkDefault(defaultOwner()+defaultCase()+defaultBranch+
+         "`line 31 \"index.sv\" 0\n{q[idx$]}=1'bx;\n"+defaultEnd,1,
+         "concat root does not inherit a descendant dollar-named index");
++
++    const auto stateDesign=[](std::string body,std::string name="mask_owner") {
++        return "module "+name+"(input [63:0] a,input s,clk,output reg [63:0]q);"+body+"endmodule";
++    };
++    const auto checkStates=[&](const auto& tested,std::string_view clause,int expectedX,int expectedZ,const char* label) {
++        int actualX=0,actualZ=0;
++        for(const auto& v:tested.violations)if(v.ruleId==clause) {
++            actualX+=v.message.find(" X ")!=std::string::npos;
++            actualZ+=v.message.find(" Z ")!=std::string::npos;
++        }
++        if(actualX!=expectedX||actualZ!=expectedZ)
++            std::cerr<<"state consumer "<<clause<<" expected X/Z "<<expectedX<<'/'<<expectedZ<<" actual "<<actualX<<'/'<<actualZ<<" label "<<label<<'\n';
++        check(actualX==expectedX&&actualZ==expectedZ,label);
++    };
++    struct LiteralConsumerCase {const char* literal;int x,z;};
++    for(const auto& item:std::vector<LiteralConsumerCase>{
++        {"1'bx0",0,0},{"2'bx0",1,0},{"1'b0x",1,0},{"4'hx0",0,0},{"5'hx0",1,0},
++        {"3'oz0",0,0},{"4'oz0",0,1},{"8'hxz",1,1},{"4'hxz",0,1},{"5'hxz",1,1},
++        {"0'bx",0,0},{"'x",1,0},{"'z",0,1},{"'hxz",1,1},{"8'dx",1,0},{"8'dz",0,1},
++        {"8'b?",0,0},{"8'h?",0,0},{"8'sHx0",1,0},{"4'sHx0",0,0}}) {
++        for(bool relation:{false,true}) {
++            const std::string clause=relation?"GJB10157.8.4":"GJB10157.8.5";
++            const std::string literal=item.literal;
++            const auto code=stateDesign(relation?"always @* if(a<"+literal+")q=a;else q=0;":
++                                                "assign q=a+"+literal+";");
++            const auto plain=lint(code+"\n");
++            checkStates(plain,clause,item.x,item.z,"literal consumer uses retained encoded X/Z bits");
++            const auto macro=lint("`define WHOLE "+code+"\n`WHOLE\n");
++            checkStates(macro,clause,item.x,item.z,"macro consumer uses same literal constructor states");
++            for(const auto& v:macro.violations)if(v.ruleId==clause)
++                check(v.file==root&&v.line==2&&v.column==1&&v.identity.has_value(),
++                    "state-filtered macro report preserves invocation origin and event identity");
++            const auto nested=lint("`define ID(x) x\n`define WHOLE "+code+"\n`ID(`WHOLE)\n");
++            checkStates(nested,clause,item.x,item.z,"nested macro retains X/Z decoder state");
++            {std::ofstream f(base/"state_constructor.vh");f<<code<<'\n';}
++            const auto included=lint("`include \"state_constructor.vh\"\n");
++            checkStates(included,clause,item.x,item.z,"included state constructor is consumed by rule");
++            for(const auto& v:included.violations)if(v.ruleId==clause)
++                check(v.file==base/"state_constructor.vh"&&v.line==1&&v.identity.has_value(),
++                    "state-filtered included report keeps header origin");
++            checkStates(lint("`ifdef NEVER_DEFINED\n"+code+"\n`endif\n"),clause,0,0,
++                "inactive state constructors do not enter rule input");
++        }
++    }
++    for(const auto& kind:std::vector<std::string>{"case","casex","casez"})for(bool relation:{false,true}) {
++        const auto code=stateDesign("always @* "+kind+"(s) default:"+
++            (relation?std::string("if(a<8'hxz)q=a;else q=0;"):std::string("q=a+8'hxz;"))+"endcase");
++        const std::string clause=relation?"GJB10157.8.4":"GJB10157.8.5";
++        const int expectedX=kind=="casex"?0:1,expectedZ=kind=="case"?1:0;
++        checkStates(lint(code+"\n"),clause,expectedX,expectedZ,"case conversion mode is applied before X/Z consumption");
++        checkStates(lint("`define WHOLE "+code+"\n`WHOLE\n"),clause,expectedX,expectedZ,
++            "macro case conversion distinguishes X/Z from Sa states");
++    }
++    checkStates(lint(stateDesign("assign q=a+('x|'x);")+"\n"),"GJB10157.8.5",1,0,
++        "arithmetic reports once per selected operator and state despite repeated literals");
++    checkStates(lint(stateDesign("always @* if(a<('x|'x))q=a;else q=0;")+"\n"),"GJB10157.8.4",2,0,
++        "relation reports each constant-state candidate under the selected operator");
++    checkStates(lint(stateDesign("assign q=(a+'x)+1'bz;")+"\n"),"GJB10157.8.5",2,1,
++        "arithmetic ancestors retain independent state multiplicity");
++    checkStates(lint(stateDesign("assign q=(a+1'bx0)*1'bz;")+"\n"),"GJB10157.8.5",0,1,
++        "truncated X does not propagate to an arithmetic ancestor that still contains Z");
++    checkStates(lint(stateDesign("always @* if((a<'x)>'z)q=a;else q=0;")+"\n"),"GJB10157.8.4",2,1,
++        "relation ancestors retain each surviving constant-state pair");
++    for(bool relation:{false,true}) {
++        const std::string clause=relation?"GJB10157.8.4":"GJB10157.8.5";
++        const std::string statement=relation?"if(a<'x)q=a;else q=0;":"q=a+'x;";
++        const auto nestedModes=stateDesign("always @* casez(s) default:begin casex(s) default:"+
++            statement+"endcase "+statement+"end endcase");
++        const auto tested=lint("`define WHOLE "+nestedModes+"\n`WHOLE\n");
++        checkStates(tested,clause,1,0,"nested mode pop retains only the outer-case X at a shared macro origin");
++        for(const auto& v:tested.violations)if(v.ruleId==clause)
++            check(v.file==root&&v.line==2&&v.identity.has_value(),"parsed-offset mask cache does not collapse macro literals");
++        const auto innerPlain=stateDesign("always @* casex(s) default:case(s) default:"+statement+"endcase endcase");
++        checkStates(lint(innerPlain+"\n"),clause,1,0,"inner plain case literal is not converted by its outer consumer");
++    }
++    checkStates(lint(stateDesign("always @(posedge clk)q<=a+1'bx0;")+"\n"),"GJB10157.8.4",0,0,
++        "nonblocking assignment remains excluded from relation candidates after mask routing");
++    checkStates(lint(stateDesign("always @* if(a==='x)q=a;else q=0;")+"\n"),"GJB10157.8.4",0,0,
++        "equality remains outside native relational candidate set");
++    checkStates(lint(stateDesign("assign q=fn('x,a+1);")+"\n"),"GJB10157.8.5",0,0,
++        "state decoder does not borrow a sibling function argument into arithmetic subtree");
++    const auto unsupportedState=lint(stateDesign("assign q=a+2147483648'bx;")+"\n");
++    const auto unsupportedAssessment=std::find_if(unsupportedState.standardAssessments.begin(),unsupportedState.standardAssessments.end(),
++        [](const auto& entry){return entry.clauseId=="GJB10157.8.5";});
++    check(unsupportedAssessment!=unsupportedState.standardAssessments.end()&&
++        unsupportedAssessment->state==analysis::StandardRuleState::ManualReviewRequired,
++        "unsupported literal-width decoder result does not prove rule compliance");
++    analysis::AnalysisOptions stateOptions;stateOptions.standardId="GJB10157-2021";
++    const auto rootStates=analysis::Analyzer(stateOptions).analyzeSources({
++        {root,core::HdlLanguage::SystemVerilog,stateDesign("always @* casex(s) default:q=a+'x;endcase","raw0")+"\n"},
++        {root,core::HdlLanguage::SystemVerilog,stateDesign("always @* case (s) default:q=a+'x;endcase","raw1")+"\n"}});
++    checkStates(rootStates,"GJB10157.8.5",1,0,"same-path input roots retain independent case conversion caches");
++    for(const auto& v:rootStates.violations)if(v.ruleId=="GJB10157.8.5")
++        check(v.identity&&v.identity->inputOrdinal==1,"surviving same-path diagnostic retains the correct root ordinal");
+     std::cout<<checks<<" checks, "<<failures<<" failures\n";
+     return failures?1:0;
+ }

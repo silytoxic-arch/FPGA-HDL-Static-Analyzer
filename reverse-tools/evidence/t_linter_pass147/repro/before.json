@@ -1,0 +1,58 @@
+[
+  {
+    "case": "arithmetic_truncated",
+    "clause": "GJB10157.8.5",
+    "rule": "R-9-5",
+    "product1_4_264": 1,
+    "expectedFromBoundedNativeLiteralConsumer": 0,
+    "boundary": "Static constructor/consumer expectation; not vendor execution"
+  },
+  {
+    "case": "arithmetic_retained",
+    "clause": "GJB10157.8.5",
+    "rule": "R-9-5",
+    "product1_4_264": 1,
+    "expectedFromBoundedNativeLiteralConsumer": 1,
+    "boundary": "Static constructor/consumer expectation; not vendor execution"
+  },
+  {
+    "case": "arithmetic_question",
+    "clause": "GJB10157.8.5",
+    "rule": "R-9-5",
+    "product1_4_264": 1,
+    "expectedFromBoundedNativeLiteralConsumer": 0,
+    "boundary": "Static constructor/consumer expectation; not vendor execution"
+  },
+  {
+    "case": "arithmetic_casex",
+    "clause": "GJB10157.8.5",
+    "rule": "R-9-5",
+    "product1_4_264": 1,
+    "expectedFromBoundedNativeLiteralConsumer": 0,
+    "boundary": "Static constructor/consumer expectation; not vendor execution"
+  },
+  {
+    "case": "relation_truncated",
+    "clause": "GJB10157.8.4",
+    "rule": "R-9-4",
+    "product1_4_264": 1,
+    "expectedFromBoundedNativeLiteralConsumer": 0,
+    "boundary": "Static constructor/consumer expectation; not vendor execution"
+  },
+  {
+    "case": "relation_retained",
+    "clause": "GJB10157.8.4",
+    "rule": "R-9-4",
+    "product1_4_264": 1,
+    "expectedFromBoundedNativeLiteralConsumer": 1,
+    "boundary": "Static constructor/consumer expectation; not vendor execution"
+  },
+  {
+    "case": "relation_question",
+    "clause": "GJB10157.8.4",
+    "rule": "R-9-4",
+    "product1_4_264": 1,
+    "expectedFromBoundedNativeLiteralConsumer": 0,
+    "boundary": "Static constructor/consumer expectation; not vendor execution"
+  }
+]

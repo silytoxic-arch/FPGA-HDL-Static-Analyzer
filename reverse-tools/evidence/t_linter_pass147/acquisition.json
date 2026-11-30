@@ -1,0 +1,11 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "engine": "Ghidra 12.1.4; existing valid explicit-entry project, -noanalysis",
+  "entries": [
+    "0x180573c80",
+    "0x180574870",
+    "0x1805748e0",
+    "0x1805757d0"
+  ],
+  "boundary": "Static consumer revalidation and PE diagnostic bytes. Constructor-state evidence reused from pass146. No vendor execution or full frontend/runtime equivalence."
+}

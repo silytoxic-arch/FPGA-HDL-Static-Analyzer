@@ -7510,6 +7510,18 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
             if(keyword&&candidate.text=="endcase"&&!modes.empty())modes.pop_back();
         }
     }
+    // Decoder results are keyed by immutable parsed offsets, never mapped
+    // display locations: distinct macro literals may share one report column.
+    std::map<std::size_t,unsigned> encodedLiteralMasks;
+    if(!vhdl)for(std::size_t at=0;at<tokens.size();++at) {
+        if(tokens[at].kind!=parser::HdlTokenKind::Number)continue;
+        const auto states=detail::nativeVerilogLiteralStates(tokens[at].text,constantCaseModes[at]);
+        if(states&&*states)encodedLiteralMasks.emplace(tokens[at].offset,*states);
+    }
+    const auto encodedUnknownMask=[&](const parser::HdlToken& token) {
+        const auto found=encodedLiteralMasks.find(token.offset);
+        return found==encodedLiteralMasks.end()?0U:found->second;
+    };
     if (!vhdl) {
         // Native 8.5: MODULE -> recursive ALWAYS/ASSIGN roots -> six binary
         // arithmetic types -> recursively inspect constant X/Z descendants.
@@ -7534,7 +7546,7 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
             if (body >= tokens.size()) continue;
             const auto end = statementEnd(tokens, body);
             for (const auto& occurrence : detail::unknownArithmeticOccurrences(
-                     tokens, i + 1, end, verilogUnknownMask))
+                     tokens, i + 1, end, encodedUnknownMask))
                 emit(result, "GJB10157.8.5", source,
                      tokens[occurrence.operatorIndex].line,
                      tokens[occurrence.operatorIndex].column,
@@ -7574,7 +7586,7 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
             return parentheses != 0 || brackets != 0 || braces != 0 || earlierAssignment;
         };
         for (const auto& occurrence : detail::unknownRelationOccurrences(
-                 tokens, 0, tokens.size(), verilogUnknownMask, relationFilter)) {
+                 tokens, 0, tokens.size(), encodedUnknownMask, relationFilter)) {
             emit(result, "GJB10157.8.4", source,
                  tokens[occurrence.operatorIndex].line,
                  tokens[occurrence.operatorIndex].column,
@@ -7659,9 +7671,7 @@ void expressionChecks(AnalysisResult& result, const core::SourceFile& source,
             for (const auto& assignment : assignments.assignments) {
                 const bool eligibleUnknown=std::ranges::any_of(assignment.unknownLiteralIndices,
                     [&](std::size_t literal) {
-                        const auto states=detail::nativeVerilogLiteralStates(
-                            tokens[literal].text,constantCaseModes[literal]);
-                        return states&&(*states&1U)!=0&&nativeLine(tokens[literal].line)!=
+                        return (encodedUnknownMask(tokens[literal])&1U)!=0&&nativeLine(tokens[literal].line)!=
                             nativeDefaultCases.back().moduleConstructorLine;
                     });
                 if (!eligibleUnknown) continue;
