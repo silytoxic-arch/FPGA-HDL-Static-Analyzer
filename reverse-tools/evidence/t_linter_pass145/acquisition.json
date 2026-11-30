@@ -1,0 +1,13 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "engine": "Ghidra 12.1.4; existing valid explicit-entry project, -noanalysis",
+  "entries": [
+    "0x1805437e0",
+    "0x180544170",
+    "0x1808d8dc0",
+    "0x1808db990",
+    "0x1808d9a90"
+  ],
+  "retainedParser": "FUN_180950990 payload retained from pass124, selected actions linked by native production numbers",
+  "boundary": "No vendor execution. Native token-table replay does not execute semantic actions; static snippets establish the constructors and field copies. Product regressions are not vendor runtime observations."
+}

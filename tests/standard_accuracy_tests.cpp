@@ -6057,7 +6057,7 @@ int main() {
         const auto hierarchyResult = analysis::Analyzer(hierarchyOptions).analyzeSources({
             {"hierarchy.v", core::HdlLanguage::Verilog,
              "module top(input A, output Y); middle u0(A,Y); endmodule\n"
-             "module middle(input A, output Y); wire T; assign T = A; leaf u1(T,Y); endmodule\n"
+             "module middle(input A, output Y); wire T;\nassign T = A; leaf u1(T,Y); endmodule\n"
              "module leaf(input A, output reg Y); always @* Y = A; endmodule\n"}
         });
         check(count(hierarchyResult, "GJB10157.5.3.4") == 1,
@@ -6133,7 +6133,7 @@ int main() {
             {"roots.sv", core::HdlLanguage::SystemVerilog,
              "module child(input A, output Y); assign Y=A; endmodule\n"
              "module top_a(input tri A, input B, output Y); assign Y=A&B; endmodule\n"
-             "module top_b(input A, output Y); child u0(A,Y); assign Y=A; endmodule\n"}
+             "module top_b(input A, output Y); child u0(A,Y);\nassign Y=A; endmodule\n"}
         };
         auto configured = analysis::Analyzer(configuredTopOptions).analyzeSources(multipleRoots);
         check(configured.errors.empty() && count(configured, "GJB10157.5.3.2") == 1 &&
@@ -6165,7 +6165,7 @@ int main() {
         hierarchyOptions.topModule = "top";
         const auto hierarchyResult = analysis::Analyzer(hierarchyOptions).analyzeSources({
             {"same-line-hierarchy.v", core::HdlLanguage::Verilog,
-             "module leaf(input A,output Y);assign Y=A;endmodule module middle1(input A,output Y);leaf u1(A,Y);assign Y=A;endmodule module middle2(input A,output Y);leaf u2(A,Y);assign Y=A;endmodule module top(input A,output Y1,Y2);middle1 u1(A,Y1);middle2 u2(A,Y2);endmodule\n"}
+             "module leaf(input A,output Y);assign Y=A;endmodule module middle1(input A,output Y);leaf u1(A,Y);always @* Y=A;endmodule module middle2(input A,output Y);leaf u2(A,Y);always @* Y=A;endmodule module top(input A,output Y1,Y2);middle1 u1(A,Y1);middle2 u2(A,Y2);endmodule\n"}
         });
         check(count(hierarchyResult, "GJB10157.5.3.4") == 2,
               "5.3.4 retains one identical same-line diagnostic for every violating module AST");

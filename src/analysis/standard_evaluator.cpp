@@ -3,6 +3,7 @@
 #include "analysis/analyzer.h"
 #include "analysis/timing_model_merge.h"
 #include "analysis/structure_model.h"
+#include "analysis/verilog_hierarchy_lines.h"
 #include "analysis/standard_profiles.h"
 #include "parser/design_parser.h"
 #include "parser/preprocessor.h"
@@ -3989,13 +3990,14 @@ void checkTopLevelVerilogGlueLogic(AnalysisResult& result,
 void checkNonTopVerilogHierarchyLogic(AnalysisResult& result,
                                       const core::SourceFile& source,
                                       const std::vector<parser::HdlToken>& tokens,
-                                      const AnalysisOptions& options) {
+                                      const AnalysisOptions& options,
+                                      const parser::FrontendSourceView& view) {
     // Native slot 2 admits AST_MODULE(2), AST_ASSIGN/CELL/INITIAL
     // (0x4d/0x4f/0x53), and AST_ASSIGN_EQ/LE (0x55/0x56). FUN_1805437e0
     // skips the configured top name, then emits once only when a non-top
     // module contains both AST_CELL and assignment/selected-initial logic.
-    // A two-child AST_ASSIGN whose identifier LHS shares a source line with
-    // an AST_WIRE declaration is excluded as a declaration initializer.
+    // A two-child AST_ASSIGN with identifier LHS is excluded when its
+    // constructor-line field equals any direct AST_WIRE constructor line.
     // ev_8e9b976ed5217b248bc57a745aa824ab32b5fba322e2cde9b3484662ebed14e7
     // ev_78d795ebd176b417805c74b812e23800113bb8b71fba4363401690e27a9424da
     // Exported setTopModule (0x1806298c0) prefixes ordinary names with '\\',
@@ -4028,7 +4030,9 @@ void checkNonTopVerilogHierarchyLogic(AnalysisResult& result,
         auto moduleEnd = module + 2;
         while (moduleEnd < tokens.size() && tokens[moduleEnd].text != "endmodule") ++moduleEnd;
 
-        bool hasLogic = false;
+        detail::VerilogHierarchyLines nativeLines(source,tokens,module+2,moduleEnd,
+            [&](std::size_t line){return view.report(line,1).line;});
+        bool hasLogic = nativeLines.hasLogic;
         unsigned subprogramDepth = 0;
         for (auto index = module + 2; index < moduleEnd && !hasLogic; ++index) {
             if (tokens[index].text == "task" || tokens[index].text == "function")
@@ -4036,7 +4040,7 @@ void checkNonTopVerilogHierarchyLogic(AnalysisResult& result,
             else if ((tokens[index].text == "endtask" ||
                       tokens[index].text == "endfunction") && subprogramDepth != 0)
                 --subprogramDepth;
-            if ((tokens[index].text == "assign" || tokens[index].text == "initial") &&
+            if (tokens[index].text == "initial" &&
                 subprogramDepth == 0)
                 hasLogic = true;
         }
@@ -4053,7 +4057,7 @@ void checkNonTopVerilogHierarchyLogic(AnalysisResult& result,
             if (tokens[index].text == "(") ++round;
             else if (tokens[index].text == ")") --round;
             if (tokens[index].text != ";" || round != 0) continue;
-            if (assignmentSubprogramDepth != 0) {
+            if (assignmentSubprogramDepth != 0 || nativeLines.continuous[index]) {
                 segment = index + 1;
                 continue;
             }
@@ -13358,6 +13362,7 @@ void checkExpandedPortAndTopRules(AnalysisResult& result,
         if(complete) {
             checkTopLevelVerilogPortTypes(model,source,tokens,options);
             checkTopLevelVerilogGlueLogic(model,source,tokens,options);
+            checkNonTopVerilogHierarchyLogic(model,source,tokens,options,input.view);
         }
         checkRegisteredVerilogModuleOutputs(model,source,tokens);
         for(auto& finding:model.violations)result.violations.push_back(std::move(finding));
@@ -14845,7 +14850,6 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
             }
             checkVerilogFullCaseAttribute(result, preprocessed.source, activeTokens);
             checkNativeVerilogForbiddenTypes(result, preprocessed.source, activeTokens);
-            checkNonTopVerilogHierarchyLogic(result, source, activeTokens, options);
             // Native GJB10157.10.3/.10.4 share the recovered FSM relation
             // model.  FUN_18050d6e0 reports .10.3 only when its synthetic
             // `init` relation is absent; FUN_1805138b0 reports .10.4 only for

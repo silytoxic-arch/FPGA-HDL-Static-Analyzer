@@ -4,7 +4,7 @@
 
 - 目标：附件 `T-Linter.dll`，SHA-256 `60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0`。
 - 原生收集器 `FUN_18058cff0` 只接受 `AST_INITIAL(0x53)` 且节点字节 `+0x2a9 == 1`；运行入口 `FUN_18058cad0` 对每个收集节点按源码位置报告一次 Warning。
-- 在完整分析数据库的 `.text` 范围搜索数值字段偏移 `0x2a9` 共得到 7 处指令访问：唯一把常量 1 写入 AST 字节的生产者是 `FUN_1800e1200`，其在 `0x1800e15fc` 执行 `MOV byte ptr [RDI + 0x2a9], 1`；`FUN_1808d9a90` 仅复制该字节，`FUN_18058cff0`、`FUN_1805437e0` 和 `FUN_180357360` 仅读取它。
+- 早期已解码指令的有界搜索找到 ANTLR `FUN_1800e1200` 在 `0x1800e15fc` 将 `+0x2a9` 置 1，以及克隆、读取路径。第一百四十五轮纠正了“唯一生产者”的过强表述：保留的默认 Bison 主函数 `FUN_180950990` 在规则 `0x1d5` 也创建 `AST_INITIAL` 并立即把 `+0x2a9` 置 1，语法表回放确认它对应显式 initial 中间动作。
 - `FUN_1800e1200` 调用 AST 构造器创建类型 `0x53`，立即写入 `+0x2a9=1`，随后挂接该上下文的语句内容，并创建 `AST_BLOCK(0x54)`。
 - 同一函数族接收 `Verilog2005Parser` 上下文并生成 Yosys AST；二进制保留 `Verilog2005Parser.g4`、语法规则名 `initial_construct`，以及 `antlrcpptest::Verilog2005Parser::Initial_constructContext` RTTI。相邻 RTTI 为 `Always_constructContext`，与模块项语法次序一致。
 - `FUN_180170ee0` 中出现的数值 `0x2a9` 由 `FUN_1807e8b10` 写入解析器对象 `+0x78`，属于解析状态值，不是 AST 节点 `+0x2a9` 写入，已从规则证据中排除。

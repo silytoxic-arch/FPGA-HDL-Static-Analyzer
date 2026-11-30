@@ -1,0 +1,224 @@
+{
+  "targetSha256": "60e6b52875f4d7c3fbdf494d869b3a4bcc3fdc8ee63d8620ea9614da5d6599b0",
+  "boundary": "Predefined native token table replay only, no vendor execution or semantic actions",
+  "fixtures": [
+    {
+      "name": "explicit_initial",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_INITIAL",
+        "TOK_BEGIN",
+        "TOK_END",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 469,
+          "hex": "0x1d5",
+          "lhs": "$@55",
+          "rhs": [],
+          "lastReadTokenIndex": 3,
+          "lastReadToken": "TOK_INITIAL"
+        }
+      ]
+    },
+    {
+      "name": "wire",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_WIRE",
+        "TOK_ID",
+        "';'",
+        "TOK_ASSIGN",
+        "TOK_ID",
+        "'='",
+        "TOK_ID",
+        "';'",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 113,
+          "hex": "0x71",
+          "lhs": "$@23",
+          "rhs": [],
+          "lastReadTokenIndex": 3,
+          "lastReadToken": "TOK_WIRE"
+        },
+        {
+          "rule": 408,
+          "hex": "0x198",
+          "lhs": "wire_name",
+          "rhs": [
+            "TOK_ID",
+            "range_or_multirange"
+          ],
+          "lastReadTokenIndex": 5,
+          "lastReadToken": "';'"
+        },
+        {
+          "rule": 412,
+          "hex": "0x19c",
+          "lhs": "assign_expr",
+          "rhs": [
+            "lvalue",
+            "'='",
+            "expr"
+          ],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "';'"
+        }
+      ]
+    },
+    {
+      "name": "ports",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "'('",
+        "TOK_INPUT",
+        "TOK_ID",
+        "','",
+        "TOK_ID",
+        "','",
+        "TOK_OUTPUT",
+        "TOK_ID",
+        "')'",
+        "';'",
+        "TOK_ASSIGN",
+        "TOK_ID",
+        "'='",
+        "TOK_ID",
+        "';'",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 111,
+          "hex": "0x6f",
+          "lhs": "$@22",
+          "rhs": [],
+          "lastReadTokenIndex": 3,
+          "lastReadToken": "TOK_INPUT"
+        },
+        {
+          "rule": 63,
+          "hex": "0x3f",
+          "lhs": "module_arg",
+          "rhs": [
+            "attr",
+            "wire_type",
+            "range",
+            "TOK_ID",
+            "$@14",
+            "module_arg_opt_assignment"
+          ],
+          "lastReadTokenIndex": 5,
+          "lastReadToken": "','"
+        },
+        {
+          "rule": 58,
+          "hex": "0x3a",
+          "lhs": "module_arg",
+          "rhs": [
+            "TOK_ID",
+            "$@11",
+            "module_arg_opt_assignment"
+          ],
+          "lastReadTokenIndex": 7,
+          "lastReadToken": "','"
+        },
+        {
+          "rule": 111,
+          "hex": "0x6f",
+          "lhs": "$@22",
+          "rhs": [],
+          "lastReadTokenIndex": 8,
+          "lastReadToken": "TOK_OUTPUT"
+        },
+        {
+          "rule": 63,
+          "hex": "0x3f",
+          "lhs": "module_arg",
+          "rhs": [
+            "attr",
+            "wire_type",
+            "range",
+            "TOK_ID",
+            "$@14",
+            "module_arg_opt_assignment"
+          ],
+          "lastReadTokenIndex": 10,
+          "lastReadToken": "')'"
+        },
+        {
+          "rule": 412,
+          "hex": "0x19c",
+          "lhs": "assign_expr",
+          "rhs": [
+            "lvalue",
+            "'='",
+            "expr"
+          ],
+          "lastReadTokenIndex": 16,
+          "lastReadToken": "';'"
+        }
+      ]
+    },
+    {
+      "name": "initializer",
+      "tokens": [
+        "TOK_MODULE",
+        "TOK_ID",
+        "';'",
+        "TOK_WIRE",
+        "TOK_ID",
+        "'='",
+        "TOK_ID",
+        "';'",
+        "TOK_ENDMODULE",
+        "$end"
+      ],
+      "events": [
+        {
+          "rule": 113,
+          "hex": "0x71",
+          "lhs": "$@23",
+          "rhs": [],
+          "lastReadTokenIndex": 3,
+          "lastReadToken": "TOK_WIRE"
+        },
+        {
+          "rule": 408,
+          "hex": "0x198",
+          "lhs": "wire_name",
+          "rhs": [
+            "TOK_ID",
+            "range_or_multirange"
+          ],
+          "lastReadTokenIndex": 5,
+          "lastReadToken": "'='"
+        },
+        {
+          "rule": 407,
+          "hex": "0x197",
+          "lhs": "wire_name_and_opt_assign",
+          "rhs": [
+            "wire_name",
+            "'='",
+            "expr"
+          ],
+          "lastReadTokenIndex": 7,
+          "lastReadToken": "';'"
+        }
+      ]
+    }
+  ]
+}

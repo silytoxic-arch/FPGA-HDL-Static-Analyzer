@@ -4229,18 +4229,38 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Constructor 0x180021ee0 installs final vtable 0x180eef660: slot 0 FUN_1805437e0 and selector FUN_180544170. The selector admits AST_MODULE(2), AST_ASSIGN(0x4d), AST_CELL(0x4f), AST_INITIAL(0x53), AST_ASSIGN_EQ(0x55) and AST_ASSIGN_LE(0x56). The run skips the configured top name and emits once for every remaining module only when it has both an AST_CELL and assignment/selected-initial logic. It excludes a two-child AST_ASSIGN with identifier LHS when an AST_WIRE child shares its source line, identifying a declaration initializer. The report uses fixed GB18030 text 除顶层模块外，上层模块建议仅包含子模块的例化., Warning, AST_MODULE file/physical line and no column. Product checks parser-established non-top modules with at least one instance and definite nondeclaration assignment/initial logic, emits at module line column 1, and preserves per-module multiplicity.",
+      "predicate": "Constructor 0x180021ee0 installs final vtable 0x180eef660: slot 0 FUN_1805437e0 and selector FUN_180544170. The selector admits AST_MODULE(2), AST_ASSIGN(0x4d), AST_CELL(0x4f), AST_INITIAL(0x53), AST_ASSIGN_EQ(0x55) and AST_ASSIGN_LE(0x56). The run skips the configured top name and emits once for every remaining module only when it has both an AST_CELL and assignment/selected-initial logic. It excludes a two-child AST_ASSIGN with identifier LHS when any direct AST_WIRE has the same +0x210 constructor-line integer; neither name nor source-file equality is required. The report uses fixed GB18030 text 除顶层模块外，上层模块建议仅包含子模块的例化., Warning, AST_MODULE file/physical line and no column. Product checks parser-established non-top modules with at least one instance and definite nondeclaration assignment/initial logic, emits at module line column 1, and preserves per-module multiplicity. V1.4.263 uses the complete expanded project model and retained input-root identities. Native +0x210 is initialized from the frontend line callback; cloneInto copies it, while syntax-location +0x200..+0x20c is separate. The bounded default-frontend adapter retains the direct declaration template constructor line (including inherited ANSI ports), and continuous/net-initializer assignment delimiter lookahead line. A two-child continuous AST_ASSIGN with known identifier/select root is excluded if any direct AST_WIRE has the same constructor-line integer; there is no wire-name/file equality test. Procedural/registered initializer assignments and concatenation lvalues do not acquire this exclusion. Unpacked memories and local/generate declarations are not promoted to direct module WIRE. Default Bison production 0x1d5 also sets INITIAL +0x2a9=1; the earlier sole-ANTLR-writer statement was corrected. Explicit initial roots, including empty forms, remain logic candidates. Reports retain per-module identity before origin mapping; incomplete expanded project context does not establish top selection.",
       "predicateEvidence": [
         "ev_8e9b976ed5217b248bc57a745aa824ab32b5fba322e2cde9b3484662ebed14e7",
         "ev_78d795ebd176b417805c74b812e23800113bb8b71fba4363401690e27a9424da",
         "reverse-tools/evidence/t_linter_pass67/a3_2_hierarchy_only.txt",
-        "docs/evidence/native_verilog_hierarchy_only_5_3_4_findings.md#recovered-predicate"
+        "docs/evidence/native_verilog_hierarchy_only_5_3_4_findings.md#recovered-predicate",
+        "docs/native_rule_recovery_pass145.md",
+        "reverse-tools/evidence/t_linter_pass145/acquisition.json#sha256=3686476593977174795c33942e3694e1ff82d710cc9ea1c57dde4ca79cae028f",
+        "reverse-tools/evidence/t_linter_pass145/constructor_line_hierarchy.patch#sha256=339507632a49941b3eb9c3b488be100801d00322da458da308c2bdb2484a23fd",
+        "reverse-tools/evidence/t_linter_pass145/native_clone.txt#sha256=c52a795912c18b85b3b182f3c560d23881f7db9c77d6d67324021dcd64505e02",
+        "reverse-tools/evidence/t_linter_pass145/native_clone_into.txt#sha256=e64e1eeed6d336124e06fe51ce4eba63a89bbc332953622ee79854caf424dbd4",
+        "reverse-tools/evidence/t_linter_pass145/native_constructor.txt#sha256=f64904a245b44eec3273559b88dbfec885ee71c73e0ffdbe48bcbe6f88b0bd8d",
+        "reverse-tools/evidence/t_linter_pass145/native_grammar_events.json#sha256=0cca3cacb8527ef3e12ee8409f83b73fb51f17726f3bba659ddd5ffb1338d28b",
+        "reverse-tools/evidence/t_linter_pass145/native_hierarchy_entry.txt#sha256=1f07003bc73c27ed1fc7e1fb8002de56cebf0fb8edc00cd2cddc036a082d0b50",
+        "reverse-tools/evidence/t_linter_pass145/native_parser_actions.txt#sha256=47f84d4f9388e4b9b04b081a59c2af98d75c9f1d2ea5048ae04e1e9abb692685",
+        "reverse-tools/evidence/t_linter_pass145/replay_native_lines.py#sha256=6100f622e2d699ababfd864ba8396443b95e211c240986c5947933ac8abc248a",
+        "reverse-tools/evidence/t_linter_pass145/repro/comparison_after.json#sha256=36d93c31585ad9bf48d41c050e90da68e470ab67fd451da885a13208f684dba8",
+        "reverse-tools/evidence/t_linter_pass145/repro/comparison_before.json#sha256=42fc7e57c8386cae74b0e758d5e36548e78b274b9d40fcf509a67f299e35ddb4",
+        "reverse-tools/evidence/t_linter_pass145/repro/different_line.sv#sha256=e31aca644074e989d8df2ad4c2ec4fc3363a3a7f9a6fd5037c5f7a7e4dabc18e",
+        "reverse-tools/evidence/t_linter_pass145/repro/only_assignment.sv#sha256=cb9536f621ac928c3022781d5333a6f8f6cf8afcd595df08ede6fd7319469b6c",
+        "reverse-tools/evidence/t_linter_pass145/repro/same_line.sv#sha256=cda06248b57b18b775134a8461ad29f8e3b415907f0c43586ea878082a798d61",
+        "reverse-tools/evidence/t_linter_pass124/frontend_selection.txt#sha256=cf297eb35d64d307a7b727aefd9355d6631ad70a418e6eed5f499bfe4d285750",
+        "reverse-tools/evidence/t_linter_pass124/line_providers.txt#sha256=68e37ca272f76e1ad38fdbcdda5f92b946ecf05c843932e8a460198b1fe772c8"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
       "implementationSource": "src/analysis/standard_evaluator.cpp",
       "regressionSource": "tests/standard_accuracy_tests.cpp",
-      "additionalTests": "tests/standard_accuracy_tests.cpp",
+      "additionalTests": [
+        "tests/standard_accuracy_tests.cpp",
+        "tests/frontend_preprocessor_tests.cpp"
+      ],
       "documentation": {
         "source": "/Users/pinger/Desktop/新建文件夹/t_linter/install/T-Linter-win64-V3.1.4.25120520251205115359/examples_html/GJB10157_VLOG.5.3.4.html",
         "sha256": "9d2b4c52341fc1095c5a474abf59b15444c74ddee85b1542e52a72bde0258613",
@@ -4259,7 +4279,8 @@
           "matched": true
         }
       ],
-      "limitations": "The configured-top producer, ordinary-name Yosys backslash normalization, explicit initial_construct +0x2a9 producer, exact message/severity/location and per-module multiplicity are recovered and integrated. Exotic escaped/$ identifiers, declaration-initializer line normalization, generate/cell lowering, library/black-box elaboration, macros, duplicate modules and malformed-source recovery remain unresolved. Product uses resolved project hierarchy and bounded source assignments; no finding remains ManualReviewRequired and full native equivalence is not claimed."
+      "limitations": "The configured-top producer, ordinary-name Yosys backslash normalization, explicit initial_construct +0x2a9 producer, exact message/severity/location and per-module multiplicity are recovered and integrated. Exotic escaped/$ identifiers, declaration-initializer line normalization, generate/cell lowering, library/black-box elaboration, macros, duplicate modules and malformed-source recovery remain unresolved. Product uses resolved project hierarchy and bounded source assignments; no finding remains ManualReviewRequired and full native equivalence is not claimed. This is a bounded source adapter, not full native AST construction. Optional ANTLR location normalization, unusual net strengths/delays and type aliases, all generate/implicit declarations, parser recovery, complex statement lowering and complete module constructor reporting coordinates remain unproved. Native constructor-line semantics may also matter for other rules previously using starting-line adapters; no global equivalence is claimed. No-alarm remains review-required.",
+      "constructorLineHierarchyRelease": "docs/v1_4_263_release.md"
     },
     {
       "publicRuleId": "A-3-3",
@@ -10228,7 +10249,7 @@
         }
       ],
       "predicateStatus": "evidence-supported-core-predicate; integrated-source-adapter",
-      "predicate": "Native FUN_18058cff0 selects only AST_INITIAL(0x53) with +0x2a9 == 1, and FUN_18058cad0 emits one Warning per selected node at its source path and line. A full .text field-offset search found seven +0x2a9 accesses: FUN_1800e1200 is the unique constant-one AST producer, creates AST_INITIAL and its AST_BLOCK from the explicit initial_construct frontend context, while FUN_1808d9a90 only copies the byte and the remaining AST accesses read it. The embedded GB18030 diagnostic is exactly 禁止使用initial语句. After configured conditional preprocessing, product reports explicit initial module items in module-like design units, including generate descendants, while excluding comments, strings, declaration initializers, task/function-local invalid tokens and text outside a design unit. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
+      "predicate": "Native FUN_18058cff0 selects only AST_INITIAL(0x53) with +0x2a9 == 1, and FUN_18058cad0 emits one Warning per selected node at its source path and line. An earlier bounded decoded-instruction search found the ANTLR FUN_1800e1200 explicit initial_construct producer and the FUN_1808d9a90 copy path. Pass145 corrects the uniqueness claim: default Bison FUN_180950990 production 0x1d5 also creates AST_INITIAL and explicitly sets +0x2a9=1 before its statement. Both observed frontend producers therefore admit explicit initial roots, including empty statements/blocks. The embedded GB18030 diagnostic is exactly 禁止使用initial语句. After configured conditional preprocessing, product reports explicit initial module items in module-like design units, including generate descendants, while excluding comments, strings, declaration initializers, task/function-local invalid tokens and text outside a design unit. V1.4.261 runs the bounded control/expression/subprogram adapter on matching expanded roots, tokens, structure and timing. Inherited generic facts join by root identity and are restored to parsed coordinates; only new native findings are emitted and mapped. GJB10157.9.2.9 retains the native module-versus-case source-line integer exclusion, including include and logical-line origins. Unknown arithmetic power grouping follows the retained native default-frontend left-associative grammar, with unary operators binding more tightly. Sixty-two attachment positive/compliant fixtures cover literal, whole macro, nested macro, include and inactive forms, plus line-origin, power-grouping and FOR-boundary cases.",
       "predicateEvidence": [
         "ev_b433931bb0da8d65d2a7ef81e810377c6eaab9d239e0985dd106560ff457f050",
         "ev_c05c120e5f775ef314219ed51d6534c6b6b2b93bf4393e3264f79db916229830",
@@ -10242,7 +10263,12 @@
         "reverse-tools/evidence/t_linter_pass143/native_control_entries.txt#sha256=7253a18c9fe31e9f072e869870cafe400ace0340045b1e0110b9d438cb609583",
         "reverse-tools/evidence/t_linter_pass143/survey_after.json#sha256=81b80985791ff80acdd1445436ed099e69a7689f59b7b69a7e14d3b2d26251b9",
         "reverse-tools/evidence/t_linter_pass143/survey_before.json#sha256=c1a792139460b0dad06a011f66dc3a7f3d788b778f64311f017634278f5bc9ac",
-        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201"
+        "reverse-tools/evidence/t_linter_pass143/survey_recipe.py#sha256=5e752adbde809dc7c663250eaa224ea93219052ffe092968349fa229ddabe201",
+        "docs/native_rule_recovery_pass145.md",
+        "reverse-tools/evidence/t_linter_pass145/native_parser_actions.txt#sha256=47f84d4f9388e4b9b04b081a59c2af98d75c9f1d2ea5048ae04e1e9abb692685",
+        "reverse-tools/evidence/t_linter_pass145/native_grammar_events.json#sha256=0cca3cacb8527ef3e12ee8409f83b73fb51f17726f3bba659ddd5ffb1338d28b",
+        "reverse-tools/evidence/t_linter_pass145/native_constructor.txt#sha256=f64904a245b44eec3273559b88dbfec885ee71c73e0ffdbe48bcbe6f88b0bd8d",
+        "reverse-tools/evidence/t_linter_pass145/native_clone_into.txt#sha256=e64e1eeed6d336124e06fe51ce4eba63a89bbc332953622ee79854caf424dbd4"
       ],
       "entryObservation": null,
       "implementationMode": "Automated",
@@ -10281,7 +10307,7 @@
           "matched": true
         }
       ],
-      "limitations": "The unique +0x2a9 producer, copy path, selector and diagnostic text are recovered. The producer virtual slot name, complete macro/include parser recovery, malformed syntax, all interface/program extension semantics, cross-file diagnostic ordering and full frontend equivalence remain unresolved. Product is a bounded explicit-source adapter; preprocessing failures are not guessed and no alarm remains manual review. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
+      "limitations": "Two observed +0x2a9 producers, the copy path, selector and diagnostic text are recovered; the earlier uniqueness claim was not established. The producer virtual slot name, complete macro/include parser recovery, malformed syntax, all interface/program extension semantics, cross-file diagnostic ordering and full frontend equivalence remain unresolved. Product is a bounded explicit-source adapter; preprocessing failures are not guessed and no alarm remains manual review. This is bounded product routing and grammar integration, not full vendor AST/elaboration equivalence. The 67-pair flattened candidate survey excludes preprocessor-bearing inputs and is not a vendor oracle. Raw physical-line, hierarchy/FSM and other remaining producers are not proved by this survey; no-alarm remains review-required.",
       "expandedControlInputRelease": "docs/v1_4_261_release.md"
     },
     {

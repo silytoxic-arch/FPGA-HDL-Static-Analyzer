@@ -1,0 +1,347 @@
+diff --git a/src/analysis/standard_evaluator.cpp b/src/analysis/standard_evaluator.cpp
+index ccdab29..385f4c2 100644
+--- a/src/analysis/standard_evaluator.cpp
++++ b/src/analysis/standard_evaluator.cpp
+@@ -3,6 +3,7 @@
+ #include "analysis/analyzer.h"
+ #include "analysis/timing_model_merge.h"
+ #include "analysis/structure_model.h"
++#include "analysis/verilog_hierarchy_lines.h"
+ #include "analysis/standard_profiles.h"
+ #include "parser/design_parser.h"
+ #include "parser/preprocessor.h"
+@@ -3989,13 +3990,14 @@ void checkTopLevelVerilogGlueLogic(AnalysisResult& result,
+ void checkNonTopVerilogHierarchyLogic(AnalysisResult& result,
+                                       const core::SourceFile& source,
+                                       const std::vector<parser::HdlToken>& tokens,
+-                                      const AnalysisOptions& options) {
++                                      const AnalysisOptions& options,
++                                      const parser::FrontendSourceView& view) {
+     // Native slot 2 admits AST_MODULE(2), AST_ASSIGN/CELL/INITIAL
+     // (0x4d/0x4f/0x53), and AST_ASSIGN_EQ/LE (0x55/0x56). FUN_1805437e0
+     // skips the configured top name, then emits once only when a non-top
+     // module contains both AST_CELL and assignment/selected-initial logic.
+-    // A two-child AST_ASSIGN whose identifier LHS shares a source line with
+-    // an AST_WIRE declaration is excluded as a declaration initializer.
++    // A two-child AST_ASSIGN with identifier LHS is excluded when its
++    // constructor-line field equals any direct AST_WIRE constructor line.
+     // ev_8e9b976ed5217b248bc57a745aa824ab32b5fba322e2cde9b3484662ebed14e7
+     // ev_78d795ebd176b417805c74b812e23800113bb8b71fba4363401690e27a9424da
+     // Exported setTopModule (0x1806298c0) prefixes ordinary names with '\\',
+@@ -4028,7 +4030,9 @@ void checkNonTopVerilogHierarchyLogic(AnalysisResult& result,
+         auto moduleEnd = module + 2;
+         while (moduleEnd < tokens.size() && tokens[moduleEnd].text != "endmodule") ++moduleEnd;
+ 
+-        bool hasLogic = false;
++        detail::VerilogHierarchyLines nativeLines(source,tokens,module+2,moduleEnd,
++            [&](std::size_t line){return view.report(line,1).line;});
++        bool hasLogic = nativeLines.hasLogic;
+         unsigned subprogramDepth = 0;
+         for (auto index = module + 2; index < moduleEnd && !hasLogic; ++index) {
+             if (tokens[index].text == "task" || tokens[index].text == "function")
+@@ -4036,7 +4040,7 @@ void checkNonTopVerilogHierarchyLogic(AnalysisResult& result,
+             else if ((tokens[index].text == "endtask" ||
+                       tokens[index].text == "endfunction") && subprogramDepth != 0)
+                 --subprogramDepth;
+-            if ((tokens[index].text == "assign" || tokens[index].text == "initial") &&
++            if (tokens[index].text == "initial" &&
+                 subprogramDepth == 0)
+                 hasLogic = true;
+         }
+@@ -4053,7 +4057,7 @@ void checkNonTopVerilogHierarchyLogic(AnalysisResult& result,
+             if (tokens[index].text == "(") ++round;
+             else if (tokens[index].text == ")") --round;
+             if (tokens[index].text != ";" || round != 0) continue;
+-            if (assignmentSubprogramDepth != 0) {
++            if (assignmentSubprogramDepth != 0 || nativeLines.continuous[index]) {
+                 segment = index + 1;
+                 continue;
+             }
+@@ -13358,6 +13362,7 @@ void checkExpandedPortAndTopRules(AnalysisResult& result,
+         if(complete) {
+             checkTopLevelVerilogPortTypes(model,source,tokens,options);
+             checkTopLevelVerilogGlueLogic(model,source,tokens,options);
++            checkNonTopVerilogHierarchyLogic(model,source,tokens,options,input.view);
+         }
+         checkRegisteredVerilogModuleOutputs(model,source,tokens);
+         for(auto& finding:model.violations)result.violations.push_back(std::move(finding));
+@@ -14845,7 +14850,6 @@ void directChecks(AnalysisResult& result, const core::SourceFile& source,
+             }
+             checkVerilogFullCaseAttribute(result, preprocessed.source, activeTokens);
+             checkNativeVerilogForbiddenTypes(result, preprocessed.source, activeTokens);
+-            checkNonTopVerilogHierarchyLogic(result, source, activeTokens, options);
+             // Native GJB10157.10.3/.10.4 share the recovered FSM relation
+             // model.  FUN_18050d6e0 reports .10.3 only when its synthetic
+             // `init` relation is absent; FUN_1805138b0 reports .10.4 only for
+diff --git a/tests/frontend_preprocessor_tests.cpp b/tests/frontend_preprocessor_tests.cpp
+index ad48c64..bae8348 100644
+--- a/tests/frontend_preprocessor_tests.cpp
++++ b/tests/frontend_preprocessor_tests.cpp
+@@ -859,6 +859,84 @@ int main() {
+     std::sort(actualOrdinals.begin(),actualOrdinals.end());
+     check(actualOrdinals==std::vector<std::size_t>{0,1},
+         "parsed root ordinal distinguishes identical display locations across inputs");
++
++    const std::string hierarchyHead="module outer(input a,b,output y);middle u(.a(a),.b(b),.y(y));endmodule\nmodule leaf(input a,output y);assign y=a;endmodule\n";
++    const std::string hierarchyOwner="module middle(input a,b,output y);\nleaf u(.a(a),.y());\n";
++    const auto hierarchyLint=[&](const std::string& body) {return lint(hierarchyHead+hierarchyOwner+body+"endmodule\n");};
++    const std::vector<std::pair<std::string,int>> hierarchyCases{
++        {"wire spare; assign y=a&b;\n",0},
++        {"wire spare;\nassign y=a&b;\n",1},
++        {"assign y=a&b;\n",1},
++        {"wire spare; assign y=a&\nb;\n",1},
++        {"wire\nspare; assign y=a&b;\n",1},
++        {"wire spare = a;\n",0},
++        {"wire spare =\na;\n",1},
++        {"reg spare = 0;\n",1},
++        {"wire logic spare = 0;\n",0},
++        {"logic [1:0][1:0] spare; assign y=a&b;\n",0},
++        {"byte spare = 0;\n",1},
++        {"wire spare [0:1]; assign y=a&b;\n",1},
++        {"wire spare; assign {y}=a&b;\n",1},
++        {"wire spare; assign y[0]=a&b;\n",0},
++        {"wire spare; assign y=a&b, spare=a;\n",0},
++        {"wire spare; assign y=a&b,\nspare=a;\n",1},
++        {"wire spare; always @* y=a&b;\n",1},
++        {"initial begin end\n",1},
++        {"initial #5 ;\n",1},
++        {"initial y=0;\n",1},
++        {"function f;input x;reg spare;f=x;endfunction assign y=a&b;\n",1},
++        {"generate begin:g wire spare;end endgenerate assign y=a&b;\n",1},
++        {"always @* for(integer i=0;i<1;i=i+1) ; assign y=a&b;\n",1}
++    };
++    for(const auto& [body,expected]:hierarchyCases) {
++        const auto tested=hierarchyLint(body);
++        if(count(tested,"GJB10157.5.3.4")!=expected)
++            std::cerr<<"hierarchy source-line case expected "<<expected<<" actual "<<count(tested,"GJB10157.5.3.4")<<" body "<<body<<'\n';
++        check(count(tested,"GJB10157.5.3.4")==expected,
++            "non-top exclusion uses native constructor lines and AST root kind");
++    }
++    const std::string proceduralMiddle="module middle(input a,b,output reg y);leaf u(.a(a),.y());always @* y=a&b;endmodule";
++    const std::string flatHierarchy="module outer(input a,b,output y);middle u(.a(a),.b(b),.y(y));endmodule module leaf(input a,output y);assign y=a;endmodule "+proceduralMiddle;
++    auto hierarchyMacro=lint("`define WHOLE "+flatHierarchy+"\n`WHOLE\n");
++    check(count(hierarchyMacro,"GJB10157.5.3.4")==1,"macro non-top procedural logic uses complete expanded project");
++    for(const auto& v:hierarchyMacro.violations)if(v.ruleId=="GJB10157.5.3.4")
++        check(v.file==root&&v.line==2&&v.column==1&&v.identity.has_value(),
++            "non-top macro module finding keeps event identity and invocation origin");
++    {std::ofstream f(base/"hierarchy_wire.vh");f<<"\n\n\n\n\nwire spare;\n";}
++    // Assignment and included declaration both have constructor source line 6.
++    check(count(hierarchyLint("`include \"hierarchy_wire.vh\"\nassign y=a&b;\n"),"GJB10157.5.3.4")==0,
++        "equal constructor source-line integers exclude even across included files");
++    {std::ofstream f(base/"hierarchy_wire.vh");f<<"wire spare;\n";}
++    check(count(hierarchyLint("`include \"hierarchy_wire.vh\"\nassign y=a&b;\n"),"GJB10157.5.3.4")==1,
++        "included declaration's distinct native line does not exclude assignment");
++    for(int assignmentLine:{20,21}) {
++        const std::string body="`line 20 \"decl.sv\" 0\nwire spare;\n`line "+std::to_string(assignmentLine)+" \"assign.sv\" 0\nassign y=a&b;\n";
++        check(count(hierarchyLint(body),"GJB10157.5.3.4")== (assignmentLine==20?0:1),
++            "native constructor comparison obeys logical line origins without file equality");
++    }
++    analysis::AnalysisOptions hierarchyOptions;hierarchyOptions.standardId="GJB10157-2021";
++    const std::vector<core::SourceFile> hierarchyRoots{
++        {root,core::HdlLanguage::SystemVerilog,"`define WHOLE module outer(input a,b,output y);middle u(.a(a),.b(b),.y(y));endmodule\n`WHOLE\n"},
++        {base/"middle.sv",core::HdlLanguage::SystemVerilog,"`define WHOLE "+proceduralMiddle+"\n`WHOLE\n"},
++        {base/"leaf.sv",core::HdlLanguage::SystemVerilog,"module leaf(input a,output y);assign y=a;endmodule\n"}};
++    auto splitHierarchy=analysis::Analyzer(hierarchyOptions).analyzeSources(hierarchyRoots);
++    check(count(splitHierarchy,"GJB10157.5.3.4")==1,"separate expanded files retain non-top mixed middle module");
++    hierarchyOptions.topModule="middle";
++    splitHierarchy=analysis::Analyzer(hierarchyOptions).analyzeSources(hierarchyRoots);
++    check(count(splitHierarchy,"GJB10157.5.3.4")==0,"configured middle top excludes itself while retaining other roots");
++
++    const std::string continuousMiddle="module middle(input a,b,output y);leaf u(.a(a),.y());assign y=a&b;endmodule";
++    const std::string flatContinuous="module outer(input a,b,output y);middle u(.a(a),.b(b),.y(y));endmodule module leaf(input a,output y);assign y=a;endmodule "+continuousMiddle;
++    check(count(lint(flatContinuous+"\n"),"GJB10157.5.3.4")==0,
++        "same-line module port templates can exclude continuous assignments without matching names");
++    check(count(lint("`define WHOLE "+flatContinuous+"\n`WHOLE\n"),"GJB10157.5.3.4")==0,
++        "whole macro preserves same-origin constructor-line exclusion");
++    check(count(lint(hierarchyHead+"module middle(output y,input a,\nb);leaf u(.a(a),.y());assign y=a&b;endmodule\n"),"GJB10157.5.3.4")==1,
++        "inherited ANSI port clones preserve template line rather than later identifier line");
++    hierarchyOptions.topModule.reset();auto incompleteHierarchy=hierarchyRoots;
++    incompleteHierarchy.emplace_back(base/"missing_hierarchy.sv",core::HdlLanguage::SystemVerilog,"`include \"missing_hierarchy.vh\"\n");
++    check(count(analysis::Analyzer(hierarchyOptions).analyzeSources(incompleteHierarchy),"GJB10157.5.3.4")==0,
++        "non-top inference does not use incomplete expanded project context");
+     std::cout<<checks<<" checks, "<<failures<<" failures\n";
+     return failures?1:0;
+ }
+diff --git a/tests/standard_accuracy_tests.cpp b/tests/standard_accuracy_tests.cpp
+index 06d88a6..1eb470f 100644
+--- a/tests/standard_accuracy_tests.cpp
++++ b/tests/standard_accuracy_tests.cpp
+@@ -6057,7 +6057,7 @@ int main() {
+         const auto hierarchyResult = analysis::Analyzer(hierarchyOptions).analyzeSources({
+             {"hierarchy.v", core::HdlLanguage::Verilog,
+              "module top(input A, output Y); middle u0(A,Y); endmodule\n"
+-             "module middle(input A, output Y); wire T; assign T = A; leaf u1(T,Y); endmodule\n"
++             "module middle(input A, output Y); wire T;\nassign T = A; leaf u1(T,Y); endmodule\n"
+              "module leaf(input A, output reg Y); always @* Y = A; endmodule\n"}
+         });
+         check(count(hierarchyResult, "GJB10157.5.3.4") == 1,
+@@ -6133,7 +6133,7 @@ int main() {
+             {"roots.sv", core::HdlLanguage::SystemVerilog,
+              "module child(input A, output Y); assign Y=A; endmodule\n"
+              "module top_a(input tri A, input B, output Y); assign Y=A&B; endmodule\n"
+-             "module top_b(input A, output Y); child u0(A,Y); assign Y=A; endmodule\n"}
++             "module top_b(input A, output Y); child u0(A,Y);\nassign Y=A; endmodule\n"}
+         };
+         auto configured = analysis::Analyzer(configuredTopOptions).analyzeSources(multipleRoots);
+         check(configured.errors.empty() && count(configured, "GJB10157.5.3.2") == 1 &&
+@@ -6165,7 +6165,7 @@ int main() {
+         hierarchyOptions.topModule = "top";
+         const auto hierarchyResult = analysis::Analyzer(hierarchyOptions).analyzeSources({
+             {"same-line-hierarchy.v", core::HdlLanguage::Verilog,
+-             "module leaf(input A,output Y);assign Y=A;endmodule module middle1(input A,output Y);leaf u1(A,Y);assign Y=A;endmodule module middle2(input A,output Y);leaf u2(A,Y);assign Y=A;endmodule module top(input A,output Y1,Y2);middle1 u1(A,Y1);middle2 u2(A,Y2);endmodule\n"}
++             "module leaf(input A,output Y);assign Y=A;endmodule module middle1(input A,output Y);leaf u1(A,Y);always @* Y=A;endmodule module middle2(input A,output Y);leaf u2(A,Y);always @* Y=A;endmodule module top(input A,output Y1,Y2);middle1 u1(A,Y1);middle2 u2(A,Y2);endmodule\n"}
+         });
+         check(count(hierarchyResult, "GJB10157.5.3.4") == 2,
+               "5.3.4 retains one identical same-line diagnostic for every violating module AST");
+diff --git a/src/analysis/verilog_hierarchy_lines.h b/src/analysis/verilog_hierarchy_lines.h
+new file mode 100644
+index 0000000..3eabd16
+--- /dev/null
++++ b/src/analysis/verilog_hierarchy_lines.h
+@@ -0,0 +1,146 @@
++#pragma once
++#include "parser/design_parser.h"
++#include <functional>
++#include <set>
++#include <utility>
++
++namespace fpga::analysis::detail {
++// Bounded default-frontend adapter for the +0x210 constructor line, not
++// location.first_line. Native cloneInto preserves a declaration template's
++// constructor line; assign_expr is constructed after reading its delimiter.
++class VerilogHierarchyLines {
++public:
++    using Tokens=std::vector<parser::HdlToken>;
++    VerilogHierarchyLines(const core::SourceFile& source,const Tokens& tokens,
++        std::size_t begin,std::size_t end,std::function<std::size_t(std::size_t)> line)
++        :continuous(tokens.size(),false),source_(source),t_(tokens),end_(end),line_(std::move(line)) {
++        collect(begin);
++        for(auto i=begin;i<end_;++i)if(word(i,"assign")) {
++            auto stop=delimiter(i+1,end_,false);
++            if(stop==end_)continue;
++            for(auto j=i;j<=stop;++j)continuous[j]=true;
++            inspectAssignments(i+1,stop,false,false);
++            i=stop;
++        }
++        for(const auto& init:initializers_)
++            inspectAssignments(init.first,init.second,true,registerInitializers_.contains(init.first));
++    }
++    bool hasLogic{};
++    std::vector<bool> continuous;
++private:
++    const core::SourceFile& source_;
++    const Tokens& t_;
++    std::size_t end_;
++    std::function<std::size_t(std::size_t)> line_;
++    std::set<std::size_t> wireLines_,registerInitializers_;
++    std::vector<std::pair<std::size_t,std::size_t>> initializers_;
++    bool word(std::size_t i,std::string_view value)const {
++        return i<end_&&t_[i].text==value&&t_[i].offset<source_.content().size()&&
++            source_.content()[t_[i].offset]!='\\';
++    }
++    static bool type(std::string_view s) {
++        return s=="wire"||s=="reg"||s=="logic"||s=="input"||s=="output"||s=="inout"||
++            s=="tri"||s=="tri0"||s=="tri1"||s=="triand"||s=="trior"||s=="trireg"||
++            s=="wand"||s=="wor"||s=="uwire"||s=="integer"||s=="int"||s=="time"||
++            s=="real"||s=="realtime"||s=="bit"||s=="byte"||s=="shortint"||s=="longint"||
++            s=="supply0"||s=="supply1";
++    }
++    static bool qualifier(std::string_view s) {
++        return type(s)||s=="signed"||s=="unsigned"||s=="var"||s=="const";
++    }
++    std::size_t matching(std::size_t at,std::string_view open,std::string_view close)const {
++        int depth=0;
++        for(auto i=at;i<end_;++i) {
++            if(t_[i].text==open)++depth;
++            else if(t_[i].text==close&&--depth==0)return i;
++        }
++        return end_;
++    }
++    std::size_t delimiter(std::size_t start,std::size_t limit,bool comma)const {
++        int round=0,square=0,brace=0;
++        for(auto i=start;i<limit;++i) {
++            const auto& s=t_[i].text;
++            if(round==0&&square==0&&brace==0&&(s==";"||(comma&&s==",")||s==")"))return i;
++            if(s=="(")++round;else if(s==")")--round;
++            else if(s=="[")++square;else if(s=="]")--square;
++            else if(s=="{")++brace;else if(s=="}")--brace;
++        }
++        return limit;
++    }
++    void collect(std::size_t begin) {
++        int block=0,generate=0,round=0;
++        const auto headerEnd=delimiter(begin,end_,false);
++        std::string subprogram;
++        for(auto i=begin;i<end_;++i) {
++            if(word(i,"function")||word(i,"task")||word(i,"class")) {
++                subprogram=word(i,"function")?"endfunction":word(i,"task")?"endtask":"endclass";
++            }
++            if(!subprogram.empty()) {if(word(i,subprogram))subprogram.clear();continue;}
++            if(word(i,"begin")||word(i,"fork"))++block;
++            else if((word(i,"end")||word(i,"join")||word(i,"join_any")||word(i,"join_none"))&&block>0)--block;
++            if(word(i,"generate"))++generate;
++            else if(word(i,"endgenerate")&&generate>0)--generate;
++            // Parameter types do not produce AST_WIRE; #(...) is skipped whole.
++            if(t_[i].text=="#"&&i+1<end_&&t_[i+1].text=="(") {
++                i=matching(i+1,"(",")");if(i==end_)break;continue;
++            }
++            if(word(i,"parameter")||word(i,"localparam")||word(i,"typedef")) {
++                i=delimiter(i+1,end_,false);if(i==end_)break;continue;
++            }
++            if(t_[i].text=="(")++round;else if(t_[i].text==")"&&round>0)--round;
++            if(block||generate||!type(t_[i].text)||!word(i,t_[i].text))continue;
++            // At most one header-parenthesis level is a direct module port.
++            if(round>1||(round>0&&i>headerEnd))continue;
++            const auto templateLine=line_(t_[i].line);
++            bool reg=false,logical=false,net=false,input=word(i,"input");
++            auto start=i;
++            while(start<end_&&qualifier(t_[start].text)&&word(start,t_[start].text)) {
++                reg=reg||word(start,"reg");
++                logical=logical||word(start,"logic")||word(start,"bit")||word(start,"var")||
++                    word(start,"integer")||word(start,"int")||word(start,"byte")||
++                    word(start,"shortint")||word(start,"longint");
++                net=net||word(start,"wire")||word(start,"tri")||word(start,"wand")||
++                    word(start,"wor")||word(start,"uwire")||word(start,"tri0")||word(start,"tri1");
++                ++start;
++            }
++            reg=reg||(logical&&!net);
++            while(start<end_&&t_[start].text=="[") {start=matching(start,"[","]");if(start==end_)break;++start;}
++            for(;;) {
++                const auto stop=delimiter(start,end_,true);
++                if(start>=stop||stop==end_)break;
++                const bool name=t_[start].kind==parser::HdlTokenKind::Identifier;
++                // Unpacked dimensions lower to MEMORY, not direct WIRE.
++                const bool memory=start+1<stop&&t_[start+1].text=="[";
++                if(name&&!memory) {
++                    wireLines_.insert(templateLine);
++                    if(!input&&start+1<stop&&t_[start+1].text=="=") {
++                        initializers_.emplace_back(start,stop);
++                        if(reg)registerInitializers_.insert(start);
++                    }
++                }
++                i=stop;
++                if(t_[stop].text==")"&&round>0)--round;
++                if(t_[stop].text!=","||stop+1>=end_||type(t_[stop+1].text))break;
++                start=stop+1;
++            }
++        }
++    }
++    void inspectAssignments(std::size_t start,std::size_t stop,bool initializer,bool reg) {
++        for(auto part=start;part<stop;) {
++            const auto end=delimiter(part,stop,true);
++            // Explicit identifier/select lvalues retain AST_IDENTIFIER. Other
++            // admitted lvalue roots, e.g. concatenations, cannot use this gate.
++            bool identifier=part<end&&t_[part].kind==parser::HdlTokenKind::Identifier;
++            auto lhs=part+1;
++            while(identifier&&lhs<end&&t_[lhs].text=="[") {
++                const auto close=matching(lhs,"[","]");
++                if(close>=end){identifier=false;break;}lhs=close+1;
++            }
++            identifier=identifier&&lhs<end&&t_[lhs].text=="=";
++            if(reg||!identifier||!wireLines_.contains(line_(t_[end].line)))hasLogic=true;
++            if(initializer||end==stop)break;
++            part=end+1;
++        }
++    }
++};
++}

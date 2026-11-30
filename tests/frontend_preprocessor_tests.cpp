@@ -859,6 +859,84 @@ int main() {
     std::sort(actualOrdinals.begin(),actualOrdinals.end());
     check(actualOrdinals==std::vector<std::size_t>{0,1},
         "parsed root ordinal distinguishes identical display locations across inputs");
+
+    const std::string hierarchyHead="module outer(input a,b,output y);middle u(.a(a),.b(b),.y(y));endmodule\nmodule leaf(input a,output y);assign y=a;endmodule\n";
+    const std::string hierarchyOwner="module middle(input a,b,output y);\nleaf u(.a(a),.y());\n";
+    const auto hierarchyLint=[&](const std::string& body) {return lint(hierarchyHead+hierarchyOwner+body+"endmodule\n");};
+    const std::vector<std::pair<std::string,int>> hierarchyCases{
+        {"wire spare; assign y=a&b;\n",0},
+        {"wire spare;\nassign y=a&b;\n",1},
+        {"assign y=a&b;\n",1},
+        {"wire spare; assign y=a&\nb;\n",1},
+        {"wire\nspare; assign y=a&b;\n",1},
+        {"wire spare = a;\n",0},
+        {"wire spare =\na;\n",1},
+        {"reg spare = 0;\n",1},
+        {"wire logic spare = 0;\n",0},
+        {"logic [1:0][1:0] spare; assign y=a&b;\n",0},
+        {"byte spare = 0;\n",1},
+        {"wire spare [0:1]; assign y=a&b;\n",1},
+        {"wire spare; assign {y}=a&b;\n",1},
+        {"wire spare; assign y[0]=a&b;\n",0},
+        {"wire spare; assign y=a&b, spare=a;\n",0},
+        {"wire spare; assign y=a&b,\nspare=a;\n",1},
+        {"wire spare; always @* y=a&b;\n",1},
+        {"initial begin end\n",1},
+        {"initial #5 ;\n",1},
+        {"initial y=0;\n",1},
+        {"function f;input x;reg spare;f=x;endfunction assign y=a&b;\n",1},
+        {"generate begin:g wire spare;end endgenerate assign y=a&b;\n",1},
+        {"always @* for(integer i=0;i<1;i=i+1) ; assign y=a&b;\n",1}
+    };
+    for(const auto& [body,expected]:hierarchyCases) {
+        const auto tested=hierarchyLint(body);
+        if(count(tested,"GJB10157.5.3.4")!=expected)
+            std::cerr<<"hierarchy source-line case expected "<<expected<<" actual "<<count(tested,"GJB10157.5.3.4")<<" body "<<body<<'\n';
+        check(count(tested,"GJB10157.5.3.4")==expected,
+            "non-top exclusion uses native constructor lines and AST root kind");
+    }
+    const std::string proceduralMiddle="module middle(input a,b,output reg y);leaf u(.a(a),.y());always @* y=a&b;endmodule";
+    const std::string flatHierarchy="module outer(input a,b,output y);middle u(.a(a),.b(b),.y(y));endmodule module leaf(input a,output y);assign y=a;endmodule "+proceduralMiddle;
+    auto hierarchyMacro=lint("`define WHOLE "+flatHierarchy+"\n`WHOLE\n");
+    check(count(hierarchyMacro,"GJB10157.5.3.4")==1,"macro non-top procedural logic uses complete expanded project");
+    for(const auto& v:hierarchyMacro.violations)if(v.ruleId=="GJB10157.5.3.4")
+        check(v.file==root&&v.line==2&&v.column==1&&v.identity.has_value(),
+            "non-top macro module finding keeps event identity and invocation origin");
+    {std::ofstream f(base/"hierarchy_wire.vh");f<<"\n\n\n\n\nwire spare;\n";}
+    // Assignment and included declaration both have constructor source line 6.
+    check(count(hierarchyLint("`include \"hierarchy_wire.vh\"\nassign y=a&b;\n"),"GJB10157.5.3.4")==0,
+        "equal constructor source-line integers exclude even across included files");
+    {std::ofstream f(base/"hierarchy_wire.vh");f<<"wire spare;\n";}
+    check(count(hierarchyLint("`include \"hierarchy_wire.vh\"\nassign y=a&b;\n"),"GJB10157.5.3.4")==1,
+        "included declaration's distinct native line does not exclude assignment");
+    for(int assignmentLine:{20,21}) {
+        const std::string body="`line 20 \"decl.sv\" 0\nwire spare;\n`line "+std::to_string(assignmentLine)+" \"assign.sv\" 0\nassign y=a&b;\n";
+        check(count(hierarchyLint(body),"GJB10157.5.3.4")== (assignmentLine==20?0:1),
+            "native constructor comparison obeys logical line origins without file equality");
+    }
+    analysis::AnalysisOptions hierarchyOptions;hierarchyOptions.standardId="GJB10157-2021";
+    const std::vector<core::SourceFile> hierarchyRoots{
+        {root,core::HdlLanguage::SystemVerilog,"`define WHOLE module outer(input a,b,output y);middle u(.a(a),.b(b),.y(y));endmodule\n`WHOLE\n"},
+        {base/"middle.sv",core::HdlLanguage::SystemVerilog,"`define WHOLE "+proceduralMiddle+"\n`WHOLE\n"},
+        {base/"leaf.sv",core::HdlLanguage::SystemVerilog,"module leaf(input a,output y);assign y=a;endmodule\n"}};
+    auto splitHierarchy=analysis::Analyzer(hierarchyOptions).analyzeSources(hierarchyRoots);
+    check(count(splitHierarchy,"GJB10157.5.3.4")==1,"separate expanded files retain non-top mixed middle module");
+    hierarchyOptions.topModule="middle";
+    splitHierarchy=analysis::Analyzer(hierarchyOptions).analyzeSources(hierarchyRoots);
+    check(count(splitHierarchy,"GJB10157.5.3.4")==0,"configured middle top excludes itself while retaining other roots");
+
+    const std::string continuousMiddle="module middle(input a,b,output y);leaf u(.a(a),.y());assign y=a&b;endmodule";
+    const std::string flatContinuous="module outer(input a,b,output y);middle u(.a(a),.b(b),.y(y));endmodule module leaf(input a,output y);assign y=a;endmodule "+continuousMiddle;
+    check(count(lint(flatContinuous+"\n"),"GJB10157.5.3.4")==0,
+        "same-line module port templates can exclude continuous assignments without matching names");
+    check(count(lint("`define WHOLE "+flatContinuous+"\n`WHOLE\n"),"GJB10157.5.3.4")==0,
+        "whole macro preserves same-origin constructor-line exclusion");
+    check(count(lint(hierarchyHead+"module middle(output y,input a,\nb);leaf u(.a(a),.y());assign y=a&b;endmodule\n"),"GJB10157.5.3.4")==1,
+        "inherited ANSI port clones preserve template line rather than later identifier line");
+    hierarchyOptions.topModule.reset();auto incompleteHierarchy=hierarchyRoots;
+    incompleteHierarchy.emplace_back(base/"missing_hierarchy.sv",core::HdlLanguage::SystemVerilog,"`include \"missing_hierarchy.vh\"\n");
+    check(count(analysis::Analyzer(hierarchyOptions).analyzeSources(incompleteHierarchy),"GJB10157.5.3.4")==0,
+        "non-top inference does not use incomplete expanded project context");
     std::cout<<checks<<" checks, "<<failures<<" failures\n";
     return failures?1:0;
 }

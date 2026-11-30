@@ -1,0 +1,20 @@
+[
+  {
+    "case": "same_line",
+    "currentCount": 1,
+    "expectedFromRetainedBoundedNativePredicate": 0,
+    "boundary": "Static predicate expectation, no vendor execution"
+  },
+  {
+    "case": "different_line",
+    "currentCount": 1,
+    "expectedFromRetainedBoundedNativePredicate": 1,
+    "boundary": "Static predicate expectation, no vendor execution"
+  },
+  {
+    "case": "only_assignment",
+    "currentCount": 1,
+    "expectedFromRetainedBoundedNativePredicate": 1,
+    "boundary": "Static predicate expectation, no vendor execution"
+  }
+]
